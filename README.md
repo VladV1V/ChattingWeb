@@ -16,7 +16,7 @@ Make a distributed social network!
 
 The authors claiming copyright, if they wish to be known, can list their names here...
 
-* Kexuan Miao
+* Kexuan Miao (kmiao)
 * Izza Khalid (ikhalid)
 * Samad Zeeshan (mzeesha1)
 * James Ma (jyma1)
