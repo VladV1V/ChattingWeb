@@ -19,3 +19,4 @@ The authors claiming copyright, if they wish to be known, can list their names h
 * Kexuan Miao
 * Izza Khalid (ikhalid)
 * Samad Zeeshan (mzeesha1)
+* James Ma (jyma1)
