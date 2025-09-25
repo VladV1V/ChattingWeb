@@ -20,3 +20,4 @@ The authors claiming copyright, if they wish to be known, can list their names h
 * Izza Khalid (ikhalid)
 * Samad Zeeshan (mzeesha1)
 * James Ma (jyma1)
+* Eason Trang (Eason1)
