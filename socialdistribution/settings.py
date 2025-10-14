@@ -27,6 +27,9 @@ DEBUG = True
 
 ALLOWED_HOSTS = ["project.neatify.top"]
 
+CSRF_TRUSTED_ORIGINS = [
+    "https://project.neatify.top",
+]
 
 # Application definition
 
