@@ -1,3 +1,4 @@
+from django.contrib.auth.models import User
 from django.db import models
 
 # Create your models here.
@@ -13,6 +14,10 @@ class Author(models.Model): # TODO: make it match api object structure completel
 
     # Optional: GitHub URL
     github = models.URLField(max_length=255, blank=True, null=True)
+
+    profileImage = models.URLField(default="https://cdn.vectorstock.com/i/500p/28/66/gray-profile-silhouette-avatar-vector-21542866.jpg")
+
+    user = models.OneToOneField(User, on_delete=models.CASCADE, null=True, blank=True)
 
     def __str__(self):
         return self.displayName
