@@ -1,0 +1,13 @@
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>Delete Entry</title></head>
+<body>
+  <h1>Delete “{{ entry.title }}”</h1>
+  <p>This will hide it from normal views (soft-delete). Continue?</p>
+  <form method="post">
+    {% csrf_token %}
+    <button type="submit">Yes, delete</button>
+  </form>
+  <p><a href="{{ entry.get_absolute_url }}">Cancel</a></p>
+</body>
+</html>

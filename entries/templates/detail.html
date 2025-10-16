@@ -1,0 +1,21 @@
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>{{ entry.title }}</title></head>
+<body>
+  <article>
+    <h1>{{ entry.title }}</h1>
+    <p>{{ entry.content|linebreaksbr }}</p>
+    <small>Updated: {{ entry.updated_at }}</small>
+  </article>
+
+  {% if request.user.is_authenticated and entry.author.user == request.user %}
+    <p>
+      <a href="{% url 'entries:edit' author_serial=author.serial|default:author.pk entry_id=entry.id %}">Edit</a>
+    </p>
+    <form method="post" action="{% url 'entries:delete' author_serial=author.serial|default:author.pk entry_id=entry.id %}">
+      {% csrf_token %}
+      <button type="submit">Delete</button>
+    </form>
+  {% endif %}
+</body>
+</html>
