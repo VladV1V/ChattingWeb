@@ -10,9 +10,9 @@
 
   {% if request.user.is_authenticated and entry.author.user == request.user %}
     <p>
-      <a href="{% url 'entries:edit' author_serial=author.serial|default:author.pk entry_id=entry.id %}">Edit</a>
+      <a href="{% url 'entries:edit' author_id=entry.author.id entry_id=entry.id %}">Edit</a>
     </p>
-    <form method="post" action="{% url 'entries:delete' author_serial=author.serial|default:author.pk entry_id=entry.id %}">
+    <form method="post" action="{% url 'entries:delete' author_id=entry.author.id entry_id=entry.id %}">
       {% csrf_token %}
       <button type="submit">Delete</button>
     </form>

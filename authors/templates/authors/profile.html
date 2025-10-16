@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>{{ author.display_name }} - Profile</title>
+    <style>
+        body { font-family: sans-serif; max-width: 800px; margin: 0 auto; padding: 20px; }
+        img { border-radius: 50%; width: 100px; height: 100px; object-fit: cover; }
+        .header { display: flex; align-items: center; gap: 20px; margin-bottom: 30px; }
+        .post { border-bottom: 1px solid #eee; padding: 15px 0; }
+        .post:last-child { border-bottom: none; }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <img src="{{ author.profile_image }}" alt="Avatar">
+        <div>
+            <h1>{{ author.display_name }}</h1>
+            {% if author.github %}
+                <p>GitHub: <a href="{{ author.github }}">{{ author.github }}</a></p>
+            {% endif %}
+            <p>{{ author.bio|default:"No bio provided." }}</p>
+        </div>
+    </div>
+
+    <h2>Public Posts</h2>
+    {% for post in posts %}
+        <div class="post">
+            <h3>{{ post.title|default:"Untitled" }}</h3>
+            <p>{{ post.content|truncatewords:30 }}</p>
+            <small>Published: {{ post.published|date:"M d, Y" }}</small>
+        </div>
+    {% empty %}
+        <p>No public posts yet.</p>
+    {% endfor %}
+
+    {% if user.is_authenticated and user.author.id == author.id %}
+        <p><a href="{% url 'edit_profile' author.id %}">Edit Profile</a></p>
+    {% endif %}
+</body>
+</html>

@@ -10,24 +10,8 @@ from .forms import EntryForm
 from .models import Entry
 
 
-def _get_author_or_404(identifier: str) -> Author:
-    """
-    Accepts either:
-      - full author FQID (starts with http), OR
-      - the trailing 'serial' (UUID-like) portion.
-    Looks up the Author.id (FQID) accordingly.
-    """
-    s = str(identifier).strip()
-    if s.startswith("http://") or s.startswith("https://"):
-        return get_object_or_404(Author, id=s)
-
-    serial = s.strip("/")
-    # Match either .../authors/<serial>/ or .../authors/<serial>
-    return get_object_or_404(
-        Author,
-        id__regex=rf"/authors/{re.escape(serial)}/?$",
-    )
-
+def get_author_or_404(author_id):
+    return get_object_or_404(Author, id=author_id)
 
 def _can_manage(request, author: Author) -> bool:
     """Logged-in user can manage if they own the author or are staff."""
@@ -50,8 +34,8 @@ def _can_view_deleted(request, entry: Entry) -> bool:
 
 
 @login_required
-def entry_create(request, author_serial):
-    author = _get_author_or_404(author_serial)
+def entry_create(request, author_id):
+    author = get_author_or_404(author_id)
     if not _can_manage(request, author):
         return HttpResponseForbidden("You cannot create entries for this author.")
 
@@ -71,8 +55,8 @@ def entry_create(request, author_serial):
     return render(request, "entries/create.html", {"author": author, "form": form})
 
 
-def entry_detail(request, author_serial, entry_id):
-    author = _get_author_or_404(author_serial)
+def entry_detail(request, author_id, entry_id):
+    author = get_author_or_404(author_id)
     entry = get_object_or_404(Entry, id=entry_id, author=author)
 
     if not _can_view_deleted(request, entry):
@@ -86,8 +70,8 @@ def entry_detail(request, author_serial, entry_id):
 
 
 @login_required
-def entry_edit(request, author_serial, entry_id):
-    author = _get_author_or_404(author_serial)
+def entry_edit(request, author_id, entry_id):
+    author = get_author_or_404(author_id)
     entry = get_object_or_404(Entry, id=entry_id, author=author)
 
     if not _can_manage(request, author):
@@ -113,8 +97,8 @@ def entry_edit(request, author_serial, entry_id):
 
 
 @login_required
-def entry_delete(request, author_serial, entry_id):
-    author = _get_author_or_404(author_serial)
+def entry_delete(request, author_id, entry_id):
+    author = get_author_or_404(author_id)
     entry = get_object_or_404(Entry, id=entry_id, author=author)
 
     if not _can_manage(request, author):

@@ -25,7 +25,7 @@ urlpatterns = [
     path("", TemplateView.as_view(template_name="home.html"), name="home"),
 
     # your apps
-    path("", include("authors.urls")),
+    path('authors/', include('authors.urls')),
     path("", include("entries.urls")),
 
     # built-in login/logout/password reset views

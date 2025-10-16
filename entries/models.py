@@ -47,11 +47,4 @@ class Entry(models.Model):
         return f"{self.title} — {self.author}"
 
     def get_absolute_url(self):
-        """
-        Build /authors/<author_serial>/entries/<uuid> from the author's FQID.
-        Works even if Author has no 'serial' field.
-        """
-        author_serial = getattr(self.author, "serial", None)
-        if not author_serial:
-            author_serial = _last_segment_from_fqid(self.author.id)
-        return reverse("entries:detail", args=[author_serial, str(self.id)])
+        return reverse("entries:detail", args=[str(self.author.id), str(self.id)])

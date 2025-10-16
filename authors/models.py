@@ -1,29 +1,21 @@
+import uuid
+
 from django.contrib.auth.models import User
 from django.db import models
-from urllib.parse import urlparse
 
-# Create your models here.
-class Author(models.Model): # TODO: make it match api object structure completely
-    # FQID: e.g., https://your-node.herokuapp.com/api/authors/abc123/
-    id = models.URLField(primary_key=True, max_length=512)
+class Author(models.Model):
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    user = models.OneToOneField(User, on_delete=models.CASCADE)
+    host = models.URLField(default="http://localhost:8001/")
+    url = models.URLField(unique=True, blank=True)
+    display_name = models.CharField(max_length=100)
+    github = models.URLField(blank=True, null=True)
+    profile_image = models.URLField(blank=True, null=True)
+    bio = models.TextField(blank=True)
 
-    # Host URL of the node (e.g., https://your-node.herokuapp.com/api/)
-    host = models.URLField(max_length=255)
-
-    # Display name (required)
-    displayName = models.CharField(max_length=255)
-
-    # Optional: GitHub URL
-    github = models.URLField(max_length=255, blank=True, null=True)
-
-    profileImage = models.URLField(default="https://cdn.vectorstock.com/i/500p/28/66/gray-profile-silhouette-avatar-vector-21542866.jpg")
-
-    user = models.OneToOneField(User, on_delete=models.CASCADE, null=True, blank=True)
-
-    def __str__(self):
-        return self.displayName
-    
-    @property
-    def serial(self) -> str:
-        path = urlparse(self.id).path.rstrip("/")
-        return path.split("/")[-1]
+    def save(self, *args, **kwargs):
+        if not self.url:
+            self.url = f"{self.host.rstrip('/')}/authors/{self.id}"
+        if not self.display_name:
+            self.display_name = self.user.username
+        super().save(*args, **kwargs)
