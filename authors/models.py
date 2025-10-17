@@ -21,25 +21,3 @@ class Author(models.Model): # TODO: make it match api object structure completel
 
     def __str__(self):
         return self.displayName
-
-
-class Entry(models.Model):
-    id = models.URLField(primary_key=True)
-    entry = models.URLField()
-
-
-class Comment(models.Model):
-    id = models.URLField(primary_key=True)
-    entry = models.URLField()
-    content = models.TextField()
-
-
-class Like(models.Model):
-    id = models.URLField(primary_key=True)
-    entry = models.URLField()
-    liked_by = models.URLField()
-    liked_at = models.DateTimeField(auto_now_add=True)
-
-    # Added for debugging purpose
-    def __str__(self):
-        return self.id
