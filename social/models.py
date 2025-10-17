@@ -1,10 +1,11 @@
 from django.db import models
+from authors.models import Author
 
 # TODO: implement APIs using current models
 
 class Comment(models.Model):
     id = models.URLField(primary_key=True, max_length=512)
-    author = models.ForeignKey("author.Author", on_delete=models.SET_NULL, null=True, blank=True, related_name="comments")
+    author = models.ForeignKey(Author, on_delete=models.CASCADE, related_name='comments')
     author_fqid = models.URLField(max_length=512)
     comment = models.TextField()
     content_type = models.CharField(max_length=50, default="text/plain")
@@ -16,7 +17,7 @@ class Comment(models.Model):
 
 class Like(models.Model):
     id = models.URLField(primary_key=True, max_length=512)
-    author = models.ForeignKey("author.Author", on_delete=models.SET_NULL, null=True, blank=True, related_name="likes")
+    author = models.ForeignKey(Author, on_delete=models.CASCADE, related_name='likes')
     author_fqid = models.URLField(max_length=512)
     published = models.DateTimeField()
     object = models.URLField(db_index=True, max_length=512)

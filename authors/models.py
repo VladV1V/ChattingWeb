@@ -1,5 +1,6 @@
 from django.contrib.auth.models import User
 from django.db import models
+from urllib.parse import urlparse
 
 # Create your models here.
 class Author(models.Model): # TODO: make it match api object structure completely
@@ -21,3 +22,8 @@ class Author(models.Model): # TODO: make it match api object structure completel
 
     def __str__(self):
         return self.displayName
+    
+    @property
+    def serial(self) -> str:
+        path = urlparse(self.id).path.rstrip("/")
+        return path.split("/")[-1]

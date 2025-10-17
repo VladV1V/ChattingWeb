@@ -16,9 +16,18 @@ Including another URLconf
 """
 from django.contrib import admin
 from django.urls import path, include
+from django.views.generic import TemplateView
 
 urlpatterns = [
-    path('admin/', admin.site.urls),
-    path('', include('authors.urls')),
-    path("", include('entries.urls')),
+    path("admin/", admin.site.urls),
+
+    # a simple home page so "/" isn’t 404
+    path("", TemplateView.as_view(template_name="home.html"), name="home"),
+
+    # your apps
+    path("", include("authors.urls")),
+    path("", include("entries.urls")),
+
+    # built-in login/logout/password reset views
+    path("accounts/", include("django.contrib.auth.urls")),
 ]
