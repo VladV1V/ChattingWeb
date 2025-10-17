@@ -24,12 +24,22 @@ class Author(models.Model): # TODO: make it match api object structure completel
 
 
 class Entry(models.Model):
+    id = models.URLField(primary_key=True)
+    entry = models.URLField()
 
 
 class Comment(models.Model):
-    entry = models.ForeignKey(Entry, on_delete=models.CASCADE)
+    id = models.URLField(primary_key=True)
+    entry = models.URLField()
+    content = models.TextField()
 
 
 class Like(models.Model):
-    entry = models.ForeignKey(Entry, on_delete=models.CASCADE)
-    
+    id = models.URLField(primary_key=True)
+    entry = models.URLField()
+    liked_by = models.URLField()
+    liked_at = models.DateTimeField(auto_now_add=True)
+
+    # Added for debugging purpose
+    def __str__(self):
+        return self.id
