@@ -1,7 +1,7 @@
 from django.db import models
 
 
-TODO: implement APIs using current models
+# TODO: implement APIs using current models
 class Comment(models.Model):
     id = models.URLField(primary_key=True)
     author = models.URLField()
