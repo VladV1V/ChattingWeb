@@ -21,3 +21,15 @@ class Author(models.Model): # TODO: make it match api object structure completel
 
     def __str__(self):
         return self.displayName
+
+
+class Entry(models.Model):
+
+
+class Comment(models.Model):
+    entry = models.ForeignKey(Entry, on_delete=models.CASCADE)
+
+
+class Like(models.Model):
+    entry = models.ForeignKey(Entry, on_delete=models.CASCADE)
+    
