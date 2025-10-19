@@ -24,3 +24,16 @@ class Like(models.Model):
 
     def __str__(self):
         return self.id
+
+class Follow(models.Model):
+    from_author = models.ForeignKey(Author, related_name="following", on_delete=models.CASCADE)
+    to_author = models.ForeignKey(Author, related_name="followers", on_delete=models.CASCADE)
+    status = models.CharField(
+        max_length=20,
+        choices=[('pending', 'Pending'), ('approved', 'Approved'), ('denied', 'Denied')],
+        default='pending',
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        unique_together = ('from_author', 'to_author')
