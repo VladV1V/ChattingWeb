@@ -30,6 +30,13 @@ def _can_view_deleted(request, entry: Entry) -> bool:
         return False
     if request.user.is_staff:
         return True
+    return False
+
+def can_view_mine(request, entry: Entry) -> bool:
+    if entry.is_deleted:
+        return _can_view_deleted(request, entry)
+    if not request.user.is_authenticated:
+        return False
     return getattr(entry.author, "user_id", None) == request.user.id
 
 
