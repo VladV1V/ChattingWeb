@@ -118,3 +118,31 @@ def entry_delete(request, author_id, entry_id):
         return HttpResponseRedirect("/")
 
     return render(request, "entries/delete.html", {"author": author, "entry": entry})
+
+
+@login_required
+def stream(request):
+    current_user = getattr(request.user, "author", None)
+    base = Entry.objects.filter(is_deleted=False).select_related("author")
+
+    if current_user is None:
+        visible = base.filter(visibility=PUBLIC)
+
+    else:
+        followed_ids = list(Follow.objects.filter(follower=current_user).values_list("from_author", flat=True))
+
+        followers_of_me = set(Follow.objects.filter(followee=current_user).values_list("to_author", flat=True))
+
+        mutual_ids = set(followed_ids) & followers_of_me
+
+        public_entries   = base.filter(visibility=PUBLIC)
+        unlisted_entries = base.filter(visibility=UNLISTED, author_id__in=followed_ids)
+        friends_entries  = base.filter(visibility=FRIENDS,  author_id__in=mutual_ids)
+
+        visible = (public_entries | unlisted_entries | friends_entries).distinct()
+
+
+
+    visible = visible.order_by("-updated_at", "-published_at")[:50]
+
+    return render(request, "entries/stream.html", {"entries": visible})
