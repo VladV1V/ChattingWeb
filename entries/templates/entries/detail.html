@@ -8,6 +8,8 @@
     <small>Updated: {{ entry.updated_at }}</small>
   </article>
 
+  
+
   {% if request.user.is_authenticated and entry.author.user == request.user %}
     <p>
       <a href="{% url 'entries:edit' author_id=entry.author.id entry_id=entry.id %}">Edit</a>

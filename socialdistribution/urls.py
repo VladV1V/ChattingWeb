@@ -27,6 +27,7 @@ urlpatterns = [
     # your apps
     path('authors/', include('authors.urls')),
     path("", include("entries.urls")),
+    path("", include("social.urls")),
 
     # built-in login/logout/password reset views
     path("accounts/", include("django.contrib.auth.urls")),

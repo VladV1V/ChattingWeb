@@ -49,3 +49,6 @@ class Entry(models.Model):
 
     def get_absolute_url(self):
         return reverse("entries:detail", args=[str(self.author.id), str(self.id)])
+
+
+

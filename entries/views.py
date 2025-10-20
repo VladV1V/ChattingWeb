@@ -11,6 +11,8 @@ from .models import Entry
 from social.models import Follow
 
 
+
+
 def get_author_or_404(author_id):
     return get_object_or_404(Author, id=author_id)
 

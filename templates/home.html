@@ -1,8 +1,14 @@
+
+{% load static %}
+<link rel="stylesheet" href="{% static 'social/css/home.css' %}">
+
 <!doctype html>
 <html>
   <body>
+    <div class = "container">
     <h1>SocialDistribution (dev)</h1>
     <p><a href="/accounts/login/">Login</a> | <a href="/admin/">Admin</a></p>
     <p>After you log in, go to: <code>/authors/&lt;author_serial&gt;/entries/new/</code></p>
+    </div>
   </body>
 </html>
