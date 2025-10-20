@@ -5,9 +5,10 @@ from django.http import Http404, HttpResponseForbidden, HttpResponseRedirect
 from django.shortcuts import get_object_or_404, render
 from django.urls import reverse
 from authors.models import Author
-from .constants import PUBLIC, DELETED, DEFAULT_CONTENT_TYPE
+from .constants import PUBLIC, DELETED, DEFAULT_CONTENT_TYPE, UNLISTED, FRIENDS
 from .forms import EntryForm
 from .models import Entry
+from social.models import Follow
 
 
 def get_author_or_404(author_id):
@@ -127,11 +128,12 @@ def stream(request):
 
     if current_user is None:
         visible = base.filter(visibility=PUBLIC)
-
     else:
-        followed_ids = list(Follow.objects.filter(follower=current_user).values_list("from_author", flat=True))
+        followed_ids = list(
+            Follow.objects.filter(from_author=current_user, status="approved").values_list("to_author_id", flat=True))
 
-        followers_of_me = set(Follow.objects.filter(followee=current_user).values_list("to_author", flat=True))
+        followers_of_me = set(
+            Follow.objects.filter(to_author=current_user, status="approved").values_list("from_author_id", flat=True))
 
         mutual_ids = set(followed_ids) & followers_of_me
 
@@ -141,8 +143,5 @@ def stream(request):
 
         visible = (public_entries | unlisted_entries | friends_entries).distinct()
 
-
-
     visible = visible.order_by("-updated_at", "-published_at")[:50]
-
     return render(request, "entries/stream.html", {"entries": visible})
