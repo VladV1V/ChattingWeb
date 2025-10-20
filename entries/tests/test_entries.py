@@ -59,18 +59,21 @@ class EntriesFlowTests(TestCase):
         delete_url = reverse("entries:delete", args=[self.serial, e.id])
         detail_url = reverse("entries:detail", args=[self.serial, e.id])
 
+        resp_anon = self.client.get(detail_url)
+        self.assertEqual(resp_anon.status_code, 200)
+
         resp = self.client.post(delete_url)
         self.assertEqual(resp.status_code, 302)
         e.refresh_from_db()
         self.assertTrue(e.is_deleted)
         self.assertEqual(e.visibility, DELETED)
 
-        resp_owner = self.client.get(detail_url)
-        self.assertEqual(resp_owner.status_code, 200)
-
         self.client.logout()
         resp_anon = self.client.get(detail_url)
         self.assertEqual(resp_anon.status_code, 404)
+        self.client.login(username="sam", password="pw")
+        resp_anon = self.client.get(detail_url)
+        self.assertEqual(resp_anon.status_code, 200)
 
     def test_permissions_other_user_cannot_edit_or_delete(self):
         e = Entry.objects.create(author=self.author, title="Mine", content="x")

@@ -1,10 +1,7 @@
 from django.urls import path
-from . import views
+from . import views_public, views_profile_edit
 
 urlpatterns = [
-    path('signup/', views.signup_view, name='signup'),
-    path('login/', views.login_view, name='login'),
-
-    # API endpoints
-    path('api/authors/', views.list_authors, name='list_authors'),
+    path('<uuid:author_id>/', views_public.profile_view, name='author_profile'),
+    path('<uuid:author_id>/edit/', views_profile_edit.edit_profile, name='edit_profile'),
 ]

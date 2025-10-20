@@ -2,10 +2,23 @@ from django.urls import path, re_path
 from . import views
 
 urlpatterns = [
-    path("authors/<uuid:author_serial>/inbox", views.AuthorInboxView.as_view(), name="author-inbox"),
-    path("authors/<uuid:author_serial>/entries/<uuid:entry_serial>/comments", views.EntryCommentsView.as_view(), name="entry-comments"),
-    path("entries/<path:entry_fqid>/comments", views.EntryFQIDCommentsView.as_view(), name="entry-fqid-comments"),
-    path("authors/<uuid:author_serial>/entries/<uuid:entry_serial>/likes", views.EntryLikesView.as_view(), name="entry-likes"),
-    path("entries/<path:entry_fqid>/likes", views.EntryFQIDLikesView.as_view(), name="entry-fqid-likes"),
-    re_path(r"^authors/(?P<author_serial>[0-9a-f-]+)/entries/(?P<entry_serial>[0-9a-f-]+)/comments/(?P<comment_fqid>.+)/likes$", views.CommentLikesView.as_view(), name="comment-likes"),
+    # INBOX endpoint (leave as-is for now; you’ll FBV later if needed)
+    path("authors/<uuid:author_serial>/inbox", views.author_inbox, name="author-inbox"),
+
+    # COMMENTS APIs
+    path("authors/<uuid:author_serial>/entries/<uuid:entry_serial>/comments", views.list_entry_comments, name="entry-comments"),       # GET: List comments, POST: Add comment
+    path("entries/<path:entry_fqid>/comments", views.list_entry_fqid_comments, name="entry-fqid-comments"),                          # GET: List by entry fqid
+
+    # LIKES APIs
+    path("authors/<uuid:author_serial>/entries/<uuid:entry_serial>/likes", views.list_entry_likes, name="entry-likes"),               # GET: List likes, POST: Like
+    path("entries/<path:entry_fqid>/likes", views.list_entry_fqid_likes, name="entry-fqid-likes"),                                   # GET: List likes by fqid
+
+    # LIKES on comments (path for fqid, which is a URL)
+    path("comments/<path:comment_fqid>/likes", views.list_comment_likes, name="comment-likes"),
+
+    path('authors/<uuid:author_id>/follow/<uuid:target_id>/', views.follow_request, name='follow-request'),
+    path('authors/<uuid:author_id>/follow-requests/', views.follow_requests_list, name='follow-requests-list'),
+    path('authors/<uuid:author_id>/follow-requests/<int:request_id>/approve/', views.approve_follow, name='approve-follow'),
+    path('authors/<uuid:author_id>/follow-requests/<int:request_id>/deny/', views.deny_follow, name='deny-follow'),
+    path('authors/<uuid:author_id>/unfollow/<uuid:target_id>/', views.unfollow, name='unfollow'),
 ]

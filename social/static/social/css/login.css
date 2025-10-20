@@ -1,0 +1,71 @@
+/*The body and container are modified from ChatGPT5, "how do I put a container in the middle of the page in css?", Accessed 19 Oct 2025*/
+/*Also modified from https://www.w3schools.com/css/css3_flexbox.asp, Accessed 19 Oct 2025*/
+
+body {
+    display: flex;
+    justify-content: center;   
+    align-items: center;                   
+    margin: 0;                 
+    background-image: url("../images/login_bg.jpg");
+
+    /*The following four lines are from ChatGPT5, "how do I fit a background image to the sreen?", Accessed 19 Oct 2025*/
+    background-size: cover;        
+    background-position: center;    
+    background-repeat: no-repeat;   
+    background-attachment: fixed;   
+    
+    font-family:Arial;
+    text-align: center;
+    color: white;
+}
+
+.container {
+    /*The following line is from ChatGPT5, "how do I set the transparency of the background?", Accessed 19-Oct-2025*/
+    background: rgba(0, 0, 0, 0.7);
+    padding: 5rem;
+    border-radius: 12px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+    width: 400px;
+}
+
+
+h1{
+    text-align: center; 
+    text-transform: uppercase;
+    font-size: 60px; 
+}
+
+p{
+    text-transform: uppercase;
+}
+
+
+/*The following button and button:hover css is modified from: https://www.w3schools.com/css/css3_buttons.asp, Accessed 19-Oct-2025*/
+button {
+  background-color: rgb(103, 131, 152);
+  border: none;
+  color: white;
+  padding: 15px 32px;
+  text-align: center;
+  font-size: 16px;
+  text-transform: uppercase; 
+  cursor: pointer;
+  border-radius: 6px;
+  margin-top: 15px; 
+}
+button:hover{
+  background-color: rgb(27, 32, 36);
+}
+
+
+/*The following is from ChatGPT5, "I want to make the form textbox black", Accessed 19-Oct-2025*/
+input[type="text"], input[type="password"]{
+    background-color: black;
+    color: white; 
+    border-radius: 6px;
+}
+
+
+p{
+    color: rgb(194, 194, 194); 
+}

@@ -1,50 +1,292 @@
-from rest_framework.views import APIView
-from rest_framework.response import Response
-from rest_framework import status
-from rest_framework.generics import ListAPIView, CreateAPIView
+from django.contrib.auth.decorators import login_required
+from django.http import JsonResponse, HttpResponseForbidden, HttpResponseRedirect
+from django.shortcuts import get_object_or_404, render
+from authors.models import Author
+from .models import Follow
+
+from django.shortcuts import get_object_or_404
+from django.http import JsonResponse, HttpResponseForbidden, HttpResponseBadRequest, HttpResponseNotAllowed
+from django.contrib.auth.decorators import login_required
+from django.views.decorators.csrf import csrf_exempt
+from authors.models import Author
+from entries.models import Entry
 from .models import Comment, Like
-from .serializers import CommentSerializer, LikeSerializer
+from django.utils import timezone
+import uuid
 
-class AuthorInboxView(APIView):
-    def post(self, request, author_serial):
-        # Accept a federated Comment or Like (as JSON)
-        return Response(status=status.HTTP_501_NOT_IMPLEMENTED)
+@login_required
+def follow_request(request, author_id, target_id):
+    """Send a follow request from author_id to target_id."""
+    from_author = get_object_or_404(Author, id=author_id)
+    to_author = get_object_or_404(Author, id=target_id)
+    if from_author == to_author:
+        return JsonResponse({'error': 'Cannot follow yourself.'}, status=400)
+    # Only allow the logged-in user to send from their own author account
+    if from_author.user != request.user:
+        return HttpResponseForbidden("You can only use your own author account.")
 
-class EntryCommentsView(ListAPIView, CreateAPIView):
-    serializer_class = CommentSerializer
+    follow, created = Follow.objects.get_or_create(
+        from_author=from_author, to_author=to_author,
+        defaults={'status': 'pending'}
+    )
+    if not created and follow.status == 'pending':
+        return JsonResponse({'message': 'Follow request already pending.'}, status=400)
+    elif not created:
+        follow.status = 'pending'
+        follow.save()
+    return JsonResponse({'message': 'Follow request sent.'})
 
-    def get_queryset(self):
-        # Return all comments on the given entry (by author_serial, entry_serial)
-        return Comment.objects.none()
+@login_required
+def follow_requests_list(request, author_id):
+    """View incoming follow requests for an author."""
+    author = get_object_or_404(Author, id=author_id)
+    if author.user != request.user:
+        return HttpResponseForbidden("You can only view your own follow requests.")
+    requests = Follow.objects.filter(to_author=author, status='pending')
+    # You may want to render as HTML or JSON:
+    return render(request, "social/follow_requests.html", {"requests": requests, "author": author})
 
-    def post(self, request, author_serial, entry_serial):
-        # Create or federate a new comment
-        return Response(status=status.HTTP_501_NOT_IMPLEMENTED)
+@login_required
+def approve_follow(request, author_id, request_id):
+    """Approve a follow request."""
+    author = get_object_or_404(Author, id=author_id)
+    if author.user != request.user:
+        return HttpResponseForbidden("You can only approve your own follow requests.")
+    follow = get_object_or_404(Follow, id=request_id, to_author=author, status='pending')
+    follow.status = 'approved'
+    follow.save()
+    return JsonResponse({'message': 'Follow request approved.'})
 
-class EntryFQIDCommentsView(ListAPIView):
-    serializer_class = CommentSerializer
+@login_required
+def deny_follow(request, author_id, request_id):
+    """Deny a follow request."""
+    author = get_object_or_404(Author, id=author_id)
+    if author.user != request.user:
+        return HttpResponseForbidden("You can only deny your own follow requests.")
+    follow = get_object_or_404(Follow, id=request_id, to_author=author, status='pending')
+    follow.status = 'denied'
+    follow.save()
+    return JsonResponse({'message': 'Follow request denied.'})
 
-    def get_queryset(self):
-        # Return all comments for entry with given FQID
-        return Comment.objects.none()
+@login_required
+def unfollow(request, author_id, target_id):
+    """Unfollow an author."""
+    from_author = get_object_or_404(Author, id=author_id)
+    to_author = get_object_or_404(Author, id=target_id)
+    if from_author.user != request.user:
+        return HttpResponseForbidden("You can only unfollow from your own author account.")
+    Follow.objects.filter(from_author=from_author, to_author=to_author, status='approved').delete()
+    return JsonResponse({'message': 'Unfollowed.'})
 
-class EntryLikesView(ListAPIView):
-    serializer_class = LikeSerializer
+# --- Permissions, entry helpers (update as needed for friends-only/followers-only) ---
 
-    def get_queryset(self):
-        # Return all likes for this entry (by author_serial, entry_serial)
-        return Like.objects.none()
+def get_entry_by_serial(author_serial, entry_serial):
+    author = get_object_or_404(Author, id=author_serial)
+    entry = get_object_or_404(Entry, id=entry_serial, author=author)
+    return entry
 
-class EntryFQIDLikesView(ListAPIView):
-    serializer_class = LikeSerializer
+def get_author_from_user(user):
+    return get_object_or_404(Author, user=user)
 
-    def get_queryset(self):
-        # Return all likes for entry with given FQID
-        return Like.objects.none()
 
-class CommentLikesView(ListAPIView):
-    serializer_class = LikeSerializer
+def are_friends(author_a, author_b):
+    """
+    Returns True if author_a and author_b both follow each other (status='approved').
+    """
+    if not author_a or not author_b or author_a == author_b:
+        return False
+    follows_a_to_b = Follow.objects.filter(from_author=author_a, to_author=author_b, status='approved').exists()
+    follows_b_to_a = Follow.objects.filter(from_author=author_b, to_author=author_a, status='approved').exists()
+    return follows_a_to_b and follows_b_to_a
 
-    def get_queryset(self):
-        # Return all likes for the comment with given comment_fqid
-        return Like.objects.none()
+def is_admin(user):
+    return user.is_staff
+
+def can_view_entry(user, entry):
+    # Deleted
+    if entry.visibility == 'DELETED' or getattr(entry, 'is_deleted', False):
+        # Only admins or entry author can see
+        if not user.is_authenticated:
+            return False
+        if is_admin(user) or user == entry.author.user:
+            return True
+        return False
+    # Public/unlisted
+    if entry.visibility in ['PUBLIC', 'UNLISTED']:
+        return True
+    # Friends
+    if entry.visibility == 'FRIENDS':
+        if not user.is_authenticated:
+            return False
+        user_author = get_author_from_user(user)
+        return are_friends(entry.author, user_author) or user == entry.author.user or is_admin(user)
+    return False
+
+def can_comment_on(user, entry):
+    # Deleted
+    if entry.visibility == 'DELETED' or getattr(entry, 'is_deleted', False):
+        return False
+    # Public/unlisted
+    if entry.visibility in ['PUBLIC', 'UNLISTED']:
+        return user.is_authenticated
+    # Friends
+    if entry.visibility == 'FRIENDS':
+        if not user.is_authenticated:
+            return False
+        user_author = get_author_from_user(user)
+        return are_friends(entry.author, user_author)
+    return False
+
+def can_like_entry(user, entry):
+    # Deleted
+    if entry.visibility == 'DELETED' or getattr(entry, 'is_deleted', False):
+        return False
+    # Public/unlisted
+    if entry.visibility in ['PUBLIC', 'UNLISTED']:
+        return user.is_authenticated
+    # Friends
+    if entry.visibility == 'FRIENDS':
+        if not user.is_authenticated:
+            return False
+        user_author = get_author_from_user(user)
+        return are_friends(entry.author, user_author)
+    return False
+
+
+# --- COMMENTS API: GET/POST for entries by serial, GET for FQID ---
+
+@login_required
+@csrf_exempt
+def list_entry_comments(request, author_serial, entry_serial):
+    entry = get_entry_by_serial(author_serial, entry_serial)
+    if request.method == "GET":
+        if not can_view_entry(request.user, entry):
+            return HttpResponseForbidden("Not allowed to view comments for this entry.")
+        comments = Comment.objects.filter(entry=entry.url).order_by("published")
+        return JsonResponse({"comments": [
+            {
+                "id": c.id,
+                "author": c.author_fqid,
+                "comment": c.comment,
+                "content_type": c.content_type,
+                "published": c.published,
+                "entry": c.entry,
+            } for c in comments
+        ]})
+    elif request.method == "POST":
+        if not can_comment_on(request.user, entry):
+            return HttpResponseForbidden("Not allowed to comment on this entry.")
+        # Try to parse as JSON, fallback to form POST (support both)
+        text = request.POST.get("comment")
+        if not text and request.body:
+            import json
+            try:
+                data = json.loads(request.body)
+                text = data.get("comment")
+            except Exception:
+                text = None
+        text = (text or "").strip()
+        if not text:
+            return HttpResponseBadRequest("Comment cannot be empty.")
+        author_obj = get_author_from_user(request.user)
+        comment_uuid = uuid.uuid4()
+        fqid = f"{request.build_absolute_uri('/')[:-1]}/comments/{comment_uuid}"
+        comment = Comment.objects.create(
+            id=fqid,
+            author=author_obj,
+            author_fqid=author_obj.url,
+            comment=text,
+            content_type="text/plain",
+            published=timezone.now(),
+            entry=entry.url,
+        )
+        return JsonResponse({
+            "message": "Comment posted.",
+            "comment": {
+                "id": comment.id,
+                "author": comment.author_fqid,
+                "comment": comment.comment,
+                "published": comment.published,
+                "entry": comment.entry,
+            }
+        }, status=201)
+    else:
+        return HttpResponseNotAllowed(["GET", "POST"])
+
+def list_entry_fqid_comments(request, entry_fqid):
+    # This endpoint is open to federated/remote access
+    comments = Comment.objects.filter(entry=entry_fqid).order_by("published")
+    return JsonResponse({"comments": [
+        {
+            "id": c.id,
+            "author": c.author_fqid,
+            "comment": c.comment,
+            "published": c.published,
+            "entry": c.entry,
+        } for c in comments
+    ]})
+
+# --- LIKES API: GET/POST for entries by serial, GET for FQID, GET for comments ---
+
+@login_required
+@csrf_exempt
+def list_entry_likes(request, author_serial, entry_serial):
+    entry = get_entry_by_serial(author_serial, entry_serial)
+    if request.method == "GET":
+        likes = Like.objects.filter(object=entry.url).order_by("published")
+        return JsonResponse({"likes": [
+            {
+                "id": l.id,
+                "author": l.author_fqid,
+                "published": l.published,
+                "object": l.object,
+            } for l in likes
+        ]})
+    elif request.method == "POST":
+        if not can_like_entry(request.user, entry):
+            return HttpResponseForbidden("Not allowed to like this entry.")
+        author_obj = get_author_from_user(request.user)
+        # Prevent duplicate likes by this user on this object
+        already_liked = Like.objects.filter(author=author_obj, object=entry.url).exists()
+        if already_liked:
+            return JsonResponse({"message": "Already liked."})
+        like_uuid = uuid.uuid4()
+        fqid = f"{request.build_absolute_uri('/')[:-1]}/likes/{like_uuid}"
+        like = Like.objects.create(
+            id=fqid,
+            author=author_obj,
+            author_fqid=author_obj.url,
+            published=timezone.now(),
+            object=entry.url
+        )
+        return JsonResponse({"message": "Liked."}, status=201)
+    else:
+        return HttpResponseNotAllowed(["GET", "POST"])
+
+def list_entry_fqid_likes(request, entry_fqid):
+    likes = Like.objects.filter(object=entry_fqid).order_by("published")
+    return JsonResponse({"likes": [
+        {
+            "id": l.id,
+            "author": l.author_fqid,
+            "published": l.published,
+            "object": l.object,
+        } for l in likes
+    ]})
+
+def list_comment_likes(request, comment_fqid):
+    likes = Like.objects.filter(object=comment_fqid).order_by("published")
+    return JsonResponse({"likes": [
+        {
+            "id": l.id,
+            "author": l.author_fqid,
+            "published": l.published,
+            "object": l.object,
+        } for l in likes
+    ]})
+
+# --- Inbox stub, required for federation but can be left as not implemented ---
+
+@csrf_exempt
+def author_inbox(request, author_serial):
+    return JsonResponse({"message": "Not implemented."}, status=501)

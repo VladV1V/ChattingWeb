@@ -1,6 +1,13 @@
+
+
+<!--The following two lines are from ChatGPT5, "css folder layout in Django?", Accessed 19 Oct 2025-->
+{% load static %}
+<link rel="stylesheet" href="{% static 'social/css/login.css' %}">
+
 <!doctype html>
 <html>
   <body>
+    <div class="container"> 
     <h1>Login</h1>
     {% if form.errors %}<p style="color:red">Invalid username/password.</p>{% endif %}
     <form method="post">{% csrf_token %}
@@ -9,5 +16,6 @@
       <input type="hidden" name="next" value="{{ next }}">
       <button type="submit">Log in</button>
     </form>
+    </div>
   </body>
 </html>
