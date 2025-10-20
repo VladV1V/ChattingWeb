@@ -9,9 +9,7 @@ from .constants import PUBLIC, DELETED, DEFAULT_CONTENT_TYPE
 from .forms import EntryForm
 from .models import Entry
 
-from django.views.decorators.http import require_POST
-from django.contrib import messages
-from django.db import IntegrityError, transaction
+
 
 
 def get_author_or_404(author_id):
@@ -153,63 +151,4 @@ def stream(request):
 
 
 
-def _can_like(request, entry: Entry) -> bool:
-    """
-    You can like if:
-      - Entry is not deleted (or you are staff), AND
-      - You can access it by your current rules:
-          * PUBLIC: anyone
-          * Own entry (logged-in user == entry.author.user)
-          * Staff: always
-    (If you later add FRiENDS/UNLISTED checks for detail views, extend here.)
-    """
-    if entry.is_deleted and not (request.user.is_authenticated and request.user.is_staff):
-        return False
 
-    # Staff can always like visible/not-deleted content.
-    if request.user.is_authenticated and request.user.is_staff:
-        return True
-
-    # PUBLIC is visible to everyone (including anonymous), but liking requires login.
-    if entry.visibility == PUBLIC:
-        return request.user.is_authenticated
-
-    # Author themself can like their own entry (requires login).
-    if request.user.is_authenticated and getattr(entry.author, "user_id", None) == request.user.id:
-        return True
-
-    # Otherwise, default to disallow (extend with FRiENDS/UNLISTED rules if needed).
-    return False
-
-
-@login_required
-@require_POST
-def entry_like_toggle(request, author_id, entry_id):
-    author = get_author_or_404(author_id)
-    entry = get_object_or_404(Entry, id=entry_id, author=author)
-
-    if not _can_like(request, entry):
-        return HttpResponseForbidden("You cannot like this entry.")
-
-    current_author = getattr(request.user, "author", None)
-    if current_author is None:
-        return HttpResponseForbidden("You must be an author to like entries.")
-
-    from .models import Like
-
-    # Toggle behavior: if liked -> unlike, else -> like
-    existing = Like.objects.filter(entry=entry, author=current_author)
-    if existing.exists():
-        existing.delete()
-        messages.success(request, "Removed your like.")
-    else:
-        try:
-            with transaction.atomic():
-                Like.objects.create(entry=entry, author=current_author)
-            messages.success(request, "You liked this entry.")
-        except IntegrityError:
-            # In case of race-condition duplicate like; just ignore.
-            messages.info(request, "You already like this entry.")
-
-    # Redirect back to entry detail
-    return HttpResponseRedirect(entry.get_absolute_url())

@@ -33,6 +33,4 @@ urlpatterns = [
         name="stream",
     ),
 
-    path("authors/<uuid:author_id>/entries/<uuid:entry_id>/like/", views.entry_like_toggle, name="like-toggle"),
-
 ]
