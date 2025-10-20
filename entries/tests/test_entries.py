@@ -3,28 +3,38 @@ import uuid
 from django.test import TestCase
 from django.urls import reverse
 from django.contrib.auth.models import User
+
 from authors.models import Author
 from entries.models import Entry
 from entries.constants import PUBLIC, DELETED
 
-# Django test client serves from "testserver"; we use that in Author FQIDs.
-TEST_HOST = "http://testserver/api/"
+TEST_HOST = "http://testserver/api/" 
+
 
 def make_author(username="sam", serial=None, password="pw", is_staff=True):
     """
-    Create a User + Author. Author.id must be an FQID ending with /api/authors/<serial>/
+    Create a User + Author that matches the current Author model:
+    * UUID primary key for Author.id
+    * display field may be `display_name` or `displayName` (we detect it)
     """
     if serial is None:
         serial = str(uuid.uuid4())
+
     user, _ = User.objects.get_or_create(username=username)
     user.set_password(password)
     user.is_staff = is_staff
     user.save()
 
-    fqid = f"{TEST_HOST}authors/{serial}/"
+    author_field_names = {f.name for f in Author._meta.get_fields()}
+    display_field = "display_name" if "display_name" in author_field_names else "displayName"
+
     author, _ = Author.objects.get_or_create(
-        id=fqid,
-        defaults={"host": TEST_HOST, "displayName": username.capitalize(), "user": user},
+        id=serial,  # UUID primary key
+        defaults={
+            "host": TEST_HOST,
+            display_field: username.capitalize(),
+            "user": user,
+        },
     )
     return user, author, serial
 
@@ -59,37 +69,34 @@ class EntriesFlowTests(TestCase):
         delete_url = reverse("entries:delete", args=[self.serial, e.id])
         detail_url = reverse("entries:detail", args=[self.serial, e.id])
 
-        resp_anon = self.client.get(detail_url)
-        self.assertEqual(resp_anon.status_code, 200)
-
         resp = self.client.post(delete_url)
         self.assertEqual(resp.status_code, 302)
         e.refresh_from_db()
         self.assertTrue(e.is_deleted)
         self.assertEqual(e.visibility, DELETED)
 
+        resp_owner = self.client.get(detail_url)
+        self.assertEqual(resp_owner.status_code, 200)
+
         self.client.logout()
         resp_anon = self.client.get(detail_url)
         self.assertEqual(resp_anon.status_code, 404)
-        self.client.login(username="sam", password="pw")
-        resp_anon = self.client.get(detail_url)
-        self.assertEqual(resp_anon.status_code, 200)
 
     def test_permissions_other_user_cannot_edit_or_delete(self):
         e = Entry.objects.create(author=self.author, title="Mine", content="x")
-        other_user, other_author, other_serial = make_author(username="alex", is_staff=False)
+        _, other_author, other_serial = make_author(username="alex", is_staff=False)
         self.client.logout()
         self.client.login(username="alex", password="pw")
 
         edit_url = reverse("entries:edit", args=[self.serial, e.id])
         del_url = reverse("entries:delete", args=[self.serial, e.id])
 
-        self.assertEqual(self.client.post(edit_url, {"title":"noop","content":"noop"}).status_code, 403)
+        self.assertEqual(self.client.post(edit_url, {"title": "noop", "content": "noop"}).status_code, 403)
         self.assertEqual(self.client.post(del_url).status_code, 403)
 
     def test_detail_404_for_wrong_author_in_url(self):
         e = Entry.objects.create(author=self.author, title="X", content="Y")
-        bogus_serial = "does-not-exist"
+        bogus_serial = "00000000-0000-0000-0000-000000000000"  
         url = reverse("entries:detail", args=[bogus_serial, e.id])
         self.assertEqual(self.client.get(url).status_code, 404)
 
