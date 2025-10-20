@@ -39,6 +39,7 @@ class Entry(models.Model):
     is_deleted = models.BooleanField(default=False)
     published_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
+    source_id = models.CharField(max_length=64, null=True, blank=True, db_index=True)
 
     class Meta:
         ordering = ["-updated_at"]
@@ -48,3 +49,6 @@ class Entry(models.Model):
 
     def get_absolute_url(self):
         return reverse("entries:detail", args=[str(self.author.id), str(self.id)])
+
+
+

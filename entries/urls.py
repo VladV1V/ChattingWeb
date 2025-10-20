@@ -2,6 +2,7 @@
 from django.urls import path
 from . import views
 
+
 app_name = "entries"
 
 urlpatterns = [
@@ -25,4 +26,11 @@ urlpatterns = [
         views.entry_delete,
         name="delete",
     ),
+
+    path(
+        "stream/",
+        views.stream,
+        name="stream",
+    ),
+
 ]

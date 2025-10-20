@@ -1,0 +1,29 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Your Stream</title>
+</head>
+<body>
+  <h1>Your Stream</h1>
+
+  {% if entries %}
+    {% for e in entries %}
+      <article>
+        <h2>{{ e.title }}</h2>
+        <p>
+          by {{ e.author.displayName }}
+          • {{ e.updated_at|date:"Y-m-d H:i" }}
+          {% if e.visibility != "PUBLIC" %}
+            • {{ e.visibility|title }}
+          {% endif %}
+        </p>
+        <div>{{ e.content|linebreaksbr }}</div>
+      </article>
+      <hr>
+    {% endfor %}
+  {% else %}
+    <p>No entries to show yet.</p>
+  {% endif %}
+</body>
+</html>
