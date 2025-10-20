@@ -21,3 +21,4 @@ The authors claiming copyright, if they wish to be known, can list their names h
 * James Ma (jyma1)
 * Eason Trang (Eason1)
 * Vladyslav Makhnyuk (makhnyuk)
+* Karan Brar (karan4)
