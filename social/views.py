@@ -155,14 +155,18 @@ def can_like_entry(user, entry):
 
 # --- COMMENTS API: GET/POST for entries by serial, GET for FQID ---
 
+# TODO: implement for remote in future parts
+# TODO: add UI for this in entry webpage.
+
 @login_required
 @csrf_exempt
 def list_entry_comments(request, author_serial, entry_serial):
     entry = get_entry_by_serial(author_serial, entry_serial)
+    entry_fqid = request.build_absolute_uri(entry.get_absolute_url())
     if request.method == "GET":
         if not can_view_entry(request.user, entry):
             return HttpResponseForbidden("Not allowed to view comments for this entry.")
-        comments = Comment.objects.filter(entry=entry.url).order_by("published")
+        comments = Comment.objects.filter(entry=entry_fqid).order_by("published")
         return JsonResponse({"comments": [
             {
                 "id": c.id,
@@ -198,7 +202,7 @@ def list_entry_comments(request, author_serial, entry_serial):
             comment=text,
             content_type="text/plain",
             published=timezone.now(),
-            entry=entry.url,
+            entry=entry_fqid,
         )
         return JsonResponse({
             "message": "Comment posted.",
@@ -228,12 +232,16 @@ def list_entry_fqid_comments(request, entry_fqid):
 
 # --- LIKES API: GET/POST for entries by serial, GET for FQID, GET for comments ---
 
+# TODO: implement remote version in the future.
+# TODO: add UI for this in entry webpage.
+
 @login_required
 @csrf_exempt
 def list_entry_likes(request, author_serial, entry_serial):
     entry = get_entry_by_serial(author_serial, entry_serial)
+    entry_fqid = request.build_absolute_uri(entry.get_absolute_url())
     if request.method == "GET":
-        likes = Like.objects.filter(object=entry.url).order_by("published")
+        likes = Like.objects.filter(object=entry_fqid).order_by("published")
         return JsonResponse({"likes": [
             {
                 "id": l.id,
@@ -247,7 +255,7 @@ def list_entry_likes(request, author_serial, entry_serial):
             return HttpResponseForbidden("Not allowed to like this entry.")
         author_obj = get_author_from_user(request.user)
         # Prevent duplicate likes by this user on this object
-        already_liked = Like.objects.filter(author=author_obj, object=entry.url).exists()
+        already_liked = Like.objects.filter(author=author_obj, object=entry_fqid).exists()
         if already_liked:
             return JsonResponse({"message": "Already liked."})
         like_uuid = uuid.uuid4()
@@ -257,7 +265,7 @@ def list_entry_likes(request, author_serial, entry_serial):
             author=author_obj,
             author_fqid=author_obj.url,
             published=timezone.now(),
-            object=entry.url
+            object=entry_fqid,
         )
         return JsonResponse({"message": "Liked."}, status=201)
     else:
@@ -274,6 +282,8 @@ def list_entry_fqid_likes(request, entry_fqid):
         } for l in likes
     ]})
 
+# TODO: test this
+
 def list_comment_likes(request, comment_fqid):
     likes = Like.objects.filter(object=comment_fqid).order_by("published")
     return JsonResponse({"likes": [
@@ -287,6 +297,7 @@ def list_comment_likes(request, comment_fqid):
 
 # --- Inbox stub, required for federation but can be left as not implemented ---
 
+# TODO: implement
 @csrf_exempt
 def author_inbox(request, author_serial):
     return JsonResponse({"message": "Not implemented."}, status=501)
