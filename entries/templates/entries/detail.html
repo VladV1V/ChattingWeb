@@ -8,6 +8,18 @@
     <small>Updated: {{ entry.updated_at }}</small>
   </article>
 
+  <div class="likes">
+  <form action="{% url 'entries:like-toggle' author.id entry.id %}" method="post" style="display:inline;">
+    {% csrf_token %}
+    {% if user.is_authenticated and user.author and entry.liked_by(user.author) %}
+      <button type="submit" aria-label="Unlike">💔 Unlike</button>
+    {% else %}
+      <button type="submit" aria-label="Like">❤️ Like</button>
+    {% endif %}
+  </form>
+  <span>{{ entry.likes_count }} like{{ entry.likes_count|pluralize }}</span>
+  </div>
+
   {% if request.user.is_authenticated and entry.author.user == request.user %}
     <p>
       <a href="{% url 'entries:edit' author_id=entry.author.id entry_id=entry.id %}">Edit</a>

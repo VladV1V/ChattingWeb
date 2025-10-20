@@ -49,3 +49,20 @@ class Entry(models.Model):
 
     def get_absolute_url(self):
         return reverse("entries:detail", args=[str(self.author.id), str(self.id)])
+
+
+
+
+class Like(models.Model):
+    """
+    A 'like' from an Author on an Entry.
+    Enforces one like per (author, entry).
+    """
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    entry = models.ForeignKey(Entry, on_delete=models.CASCADE, related_name="likes")
+    author = models.ForeignKey(
+        "authors.Author",
+        on_delete=models.CASCADE,
+        related_name="entry_likes",          # was "likes"
+        related_query_name="entry_like",     # disambiguates ORM filters too
+    )

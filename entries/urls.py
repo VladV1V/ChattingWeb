@@ -26,7 +26,6 @@ urlpatterns = [
         views.entry_delete,
         name="delete",
     ),
-<<<<<<< HEAD
 
     path(
         "stream/",
@@ -34,7 +33,6 @@ urlpatterns = [
         name="stream",
     ),
 
+    path("authors/<uuid:author_id>/entries/<uuid:entry_id>/like/", views.entry_like_toggle, name="like-toggle"),
+
 ]
-=======
-]
->>>>>>> fbcc32be861a65906358dd1b99b231e1d9947a5a
