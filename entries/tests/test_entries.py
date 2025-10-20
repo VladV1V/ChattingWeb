@@ -11,7 +11,7 @@ from entries.constants import PUBLIC, DELETED
 TEST_HOST = "http://testserver/api/" 
 
 
-def make_author(username="sam", serial=None, password="pw", is_staff=True):
+def make_author(username="user", serial=None, password="pw", is_staff=True):
     """
     Create a User + Author that matches the current Author model:
     * UUID primary key for Author.id
@@ -42,7 +42,7 @@ def make_author(username="sam", serial=None, password="pw", is_staff=True):
 class EntriesFlowTests(TestCase):
     def setUp(self):
         self.user, self.author, self.serial = make_author()
-        self.client.login(username="sam", password="pw")
+        self.client.login(username="user", password="pw")
 
     def test_create_plaintext_entry(self):
         url = reverse("entries:create", args=[self.serial])
