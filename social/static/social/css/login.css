@@ -16,11 +16,12 @@ body {
     
     font-family:Arial;
     text-align: center;
+    color: white;
 }
 
 .container {
     /*The following line is from ChatGPT5, "how do I set the transparency of the background?", Accessed 19-Oct-2025*/
-    background: rgba(255, 255, 255, 0.2);
+    background: rgba(0, 0, 0, 0.7);
     padding: 5rem;
     border-radius: 12px;
     box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
@@ -31,7 +32,7 @@ body {
 h1{
     text-align: center; 
     text-transform: uppercase;
-    font-size: 40px; 
+    font-size: 60px; 
 }
 
 p{
@@ -41,7 +42,7 @@ p{
 
 /*The following button and button:hover css is modified from: https://www.w3schools.com/css/css3_buttons.asp, Accessed 19-Oct-2025*/
 button {
-  background-color: rgb(198, 198, 198);
+  background-color: rgb(103, 131, 152);
   border: none;
   color: white;
   padding: 15px 32px;
@@ -49,7 +50,22 @@ button {
   font-size: 16px;
   text-transform: uppercase; 
   cursor: pointer;
+  border-radius: 6px;
+  margin-top: 15px; 
 }
 button:hover{
-  background-color: rgb(124, 124, 124);
+  background-color: rgb(27, 32, 36);
+}
+
+
+/*The following is from ChatGPT5, "I want to make the form textbox black", Accessed 19-Oct-2025*/
+input[type="text"], input[type="password"]{
+    background-color: black;
+    color: white; 
+    border-radius: 6px;
+}
+
+
+p{
+    color: rgb(194, 194, 194); 
 }
