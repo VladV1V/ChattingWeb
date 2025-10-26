@@ -80,6 +80,7 @@ a:hover{
 }
 
 
+
 /*The following button and button:hover css is modified from: https://www.w3schools.com/css/css3_buttons.asp, Accessed 19-Oct-2025*/
 button {
   background-color: rgb(103, 131, 152);
@@ -88,7 +89,7 @@ button {
   padding: 15px 32px;
   text-align: center;
 
-  font-size: 30px;
+  font-size: 16px;
   font-family:Georgia;
 
   text-transform: uppercase; 
