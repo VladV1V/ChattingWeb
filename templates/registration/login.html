@@ -6,16 +6,32 @@
 
 <!doctype html>
 <html>
+  <head>
+    <!--the following code is from Google Fonts:
+    https://fonts.google.com/specimen/Allura?preview.text=Azure&query=allura
+    Accessed 25 Oct 2025*/-->
+    <style>
+    @import url('https://fonts.googleapis.com/css2?family=Allura&display=swap');
+    </style>
+  </head>
   <body>
     <div class="container"> 
-    <h1>Login</h1>
+    <h1>Azure</h1>
     {% if form.errors %}<p style="color:red">Invalid username/password.</p>{% endif %}
     <form method="post">{% csrf_token %}
       <p>{{ form.username.label_tag }} {{ form.username }}</p>
       <p>{{ form.password.label_tag }} {{ form.password }}</p>
       <input type="hidden" name="next" value="{{ next }}">
       <button type="submit">Log in</button>
+
     </form>
+
+
+    <!--Link to Sign up for an account in the platform-->
+    <!--revised with https://www.w3schools.com/html/html_links.asp, accessed 25-Oct-2025-->
+    <p id="signup">Don't have an account? <a href="url">Sign up!</a></p>
+
+    
     </div>
   </body>
 </html>
