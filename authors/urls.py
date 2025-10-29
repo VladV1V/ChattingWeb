@@ -1,7 +1,9 @@
 from django.urls import path
-from . import views_public, views_profile_edit
+
+from authors import views
 
 urlpatterns = [
-    path('<uuid:author_id>/', views_public.profile_view, name='author_profile'),
-    path('<uuid:author_id>/edit/', views_profile_edit.edit_profile, name='edit_profile'),
+    path('', views.authors_list_view, name='authors_list'),
+    path('<uuid:author_id>/', views.profile_view, name='author_profile'),
+    path('<uuid:author_id>/edit/', views.edit_profile, name='edit_profile'),
 ]

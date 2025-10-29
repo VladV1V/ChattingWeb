@@ -1,14 +1,43 @@
-
 {% load static %}
-<link rel="stylesheet" href="{% static 'social/css/home.css' %}">
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SocialDistribution</title>
+  <link rel="stylesheet" href="{% static 'social/css/home.css' %}">
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>SocialDistribution <span class="env-tag">dev</span></h1>
+      <p class="subtitle">A decentralized, federated social blogging platform</p>
+    </header>
 
-<!doctype html>
-<html>
-  <body>
-    <div class = "container">
-    <h1>SocialDistribution (dev)</h1>
-    <p><a href="/accounts/login/">Login</a> | <a href="/admin/">Admin</a></p>
-    <p>After you log in, go to: <code>/authors/&lt;author_serial&gt;/entries/new/</code></p>
-    </div>
-  </body>
+    <main>
+      <section class="quick-links">
+        <h2>Quick Access</h2>
+        <ul>
+          <li><a href="/accounts/login/">Log In</a></li>
+          <li><a href="/admin/">Admin Panel</a></li>
+          <li><a href="/authors/">View All Authors</a></li>
+        </ul>
+      </section>
+
+      <section class="getting-started">
+        <h2>Getting Started</h2>
+        <ol>
+          <li>Log in or create an account (via admin approval).</li>
+          <li>Visit your author profile at <code>/authors/id/</code></li>
+          <li>Create a new post at <code>/authors/id/entries/new/</code></li>
+          <li>Follow other authors and share content across nodes!</li>
+        </ol>
+        <p class="note">Your author ID is visible in your profile URL after login.</p>
+      </section>
+    </main>
+
+    <footer>
+      <p>Powered by Django CMPUT 404</p>
+    </footer>
+  </div>
+</body>
 </html>
