@@ -6,6 +6,8 @@ from django.shortcuts import render, get_object_or_404
 
 from entries.models import Entry
 from .models import Author
+from social import services as follow_svc
+from social.models import Follow
 
 class ProfileEditForm(forms.ModelForm):
     class Meta:
@@ -42,9 +44,14 @@ def profile_view(request, author_id):
     elif request.user.is_authenticated and author.user_id == request.user.id:
         posts = Entry.objects.filter(author=author, is_deleted = False).order_by('-published_at')
 
+    is_following = False
+    if request.user.is_authenticated and hasattr(request.user, "author") and author.id != request.user.author.id:
+        is_following = follow_svc.display_follow_for_viewer(request.user.author, author)
+
     return render(request, 'authors/profile.html', {
         'author': author,
         'posts': posts,
+        'is_following': is_following,
     })
 
 def authors_list_view(request):

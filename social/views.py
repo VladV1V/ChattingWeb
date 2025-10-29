@@ -13,6 +13,14 @@ from entries.models import Entry
 from .models import Comment, Like
 from django.utils import timezone
 import uuid
+from django.views.decorators.http import require_POST
+
+from . import services as follow_svc
+
+from django.shortcuts import redirect
+from django.urls import reverse
+from django.utils.http import url_has_allowed_host_and_scheme
+
 
 @login_required
 def follow_request(request, author_id, target_id):
@@ -25,16 +33,9 @@ def follow_request(request, author_id, target_id):
     if from_author.user != request.user:
         return HttpResponseForbidden("You can only use your own author account.")
 
-    follow, created = Follow.objects.get_or_create(
-        from_author=from_author, to_author=to_author,
-        defaults={'status': 'pending'}
-    )
-    if not created and follow.status == 'pending':
-        return JsonResponse({'message': 'Follow request already pending.'}, status=400)
-    elif not created:
-        follow.status = 'pending'
-        follow.save()
-    return JsonResponse({'message': 'Follow request sent.'})
+    if follow(from_author, to_author):
+        return JsonResponse({'message': 'Follow request sent.'})
+    return JsonResponse({'message': 'Follow request failed.'}, status=400)
 
 @login_required
 def follow_requests_list(request, author_id):
@@ -77,6 +78,28 @@ def unfollow(request, author_id, target_id):
         return HttpResponseForbidden("You can only unfollow from your own author account.")
     Follow.objects.filter(from_author=from_author, to_author=to_author, status='approved').delete()
     return JsonResponse({'message': 'Unfollowed.'})
+
+@require_POST
+@login_required
+def follow_toggle(request, target_id):
+    me = request.user.author
+    to_author = get_object_or_404(Author, id=target_id)
+    if me == to_author:
+        return HttpResponseForbidden("Cannot follow yourself.")
+
+    following_now = follow_svc.follow_toggle(me, to_author)
+    followers_count = follow_svc.follower_count(to_author, approved_only=True)
+
+    # AJAX? return JSON
+    if request.headers.get("x-requested-with") == "XMLHttpRequest":
+        return JsonResponse({"ok": True, "following": following_now, "followers_count": followers_count})
+
+    # Non-AJAX: PRG redirect back safely, else to profile
+    next_url = request.POST.get("next") or request.GET.get("next") or request.META.get("HTTP_REFERER")
+    if next_url and url_has_allowed_host_and_scheme(next_url, allowed_hosts={request.get_host()}):
+        return redirect(next_url)
+    return redirect("author_profile", author_id=to_author.id)
+
 
 # --- Permissions, entry helpers (update as needed for friends-only/followers-only) ---
 

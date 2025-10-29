@@ -1,6 +1,8 @@
 from django.urls import path, re_path
 from . import views
 
+app_name = "social"
+
 urlpatterns = [
     # TODO: implement INBOX view
     path("authors/<uuid:author_serial>/inbox", views.author_inbox, name="author-inbox"),
@@ -20,8 +22,15 @@ urlpatterns = [
     # Follow & Friending APIs
 
     path('authors/<uuid:author_id>/follow/<uuid:target_id>/', views.follow_request, name='follow-request'),
+
     path('authors/<uuid:author_id>/follow-requests/', views.follow_requests_list, name='follow-requests-list'),
+
     path('authors/<uuid:author_id>/follow-requests/<int:request_id>/approve/', views.approve_follow, name='approve-follow'),
+
     path('authors/<uuid:author_id>/follow-requests/<int:request_id>/deny/', views.deny_follow, name='deny-follow'),
+
     path('authors/<uuid:author_id>/unfollow/<uuid:target_id>/', views.unfollow, name='unfollow'),
+
+    # Toggle api for toggling follow button
+    path("authors/<uuid:target_id>/follow_toggle/", views.follow_toggle, name="follow_toggle"),
 ]
