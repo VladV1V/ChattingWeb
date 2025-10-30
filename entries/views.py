@@ -1,6 +1,7 @@
 # entries/views.py
 import re
 from django.contrib.auth.decorators import login_required
+from django.views.decorators.http import require_POST
 from django.http import Http404, HttpResponseForbidden, HttpResponseRedirect
 from django.shortcuts import get_object_or_404, render
 from django.urls import reverse
@@ -8,10 +9,15 @@ from authors.models import Author
 from .constants import PUBLIC, DELETED, DEFAULT_CONTENT_TYPE, UNLISTED, FRIENDS
 from .forms import EntryForm
 from .models import Entry
-from social.models import Follow
+from social.models import Follow, Like, Comment
 
+from django.http import Http404
+from django.shortcuts import render, get_object_or_404
+from django.urls import reverse
 
-
+from authors.models import Author
+from entries.models import Entry
+from social import services as svc
 
 def get_author_or_404(author_id):
     return get_object_or_404(Author, id=author_id)
@@ -66,16 +72,54 @@ def entry_create(request, author_id):
 
 
 def entry_detail(request, author_id, entry_id):
-    author = get_author_or_404(author_id)
+    author = get_object_or_404(Author, id=author_id)
     entry = get_object_or_404(Entry, id=entry_id, author=author)
 
-    if not _can_view_deleted(request, entry):
+    if not svc.can_view_entry(request.user, entry):
         raise Http404("Entry not found.")
+
+    entry_fqid = request.build_absolute_uri(entry.get_absolute_url())
+
+    likes_qs = Like.objects.filter(object=entry_fqid).order_by("published")
+    comments_qs = Comment.objects.filter(entry=entry_fqid).order_by("published")
+
+    user_can_like = svc.can_like_entry(request.user, entry)
+    user_can_comment = svc.can_comment_on(request.user, entry)
+
+    user_already_liked = False
+    if request.user.is_authenticated and user_can_like:
+        try:
+            me = svc.get_author_for_user(request.user)
+            # If your Like model uses author_fqid (string), adapt this line accordingly:
+            user_already_liked = Like.objects.filter(author=me, object=entry_fqid).exists()
+        except Exception:
+            user_already_liked = False
+
+    # explicit endpoints that match your split views
+    like_create_url = reverse(
+        "social:create_entry_like",
+        kwargs={"author_serial": str(author.id), "entry_serial": str(entry.id)},
+    )
+    comment_create_url = reverse(
+        "social:create_entry_comment",
+        kwargs={"author_serial": str(author.id), "entry_serial": str(entry.id)},
+    )
 
     return render(
         request,
         "entries/detail.html",
-        {"author": author, "entry": entry},
+        {
+            "author": author,
+            "entry": entry,
+            "likes": likes_qs,
+            "likes_count": likes_qs.count(),
+            "comments": comments_qs,
+            "user_can_like": user_can_like,
+            "user_can_comment": user_can_comment,
+            "user_already_liked": user_already_liked,
+            "like_create_url": like_create_url,
+            "comment_create_url": comment_create_url,
+        },
     )
 
 
