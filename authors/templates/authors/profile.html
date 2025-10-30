@@ -61,13 +61,17 @@
 
     <h2>Public Posts</h2>
     {% for post in posts %}
-    <div class="post">
-        <h3>{{ post.title|default:"Untitled" }}</h3>
-        <p>{{ post.content|truncatewords:30 }}</p>
-        <small>Published: {{ post.published|date:"M d, Y" }}</small>
+<div class="post">
+    <h3>
+        <a href="{% url 'entries:detail' author_id=author.id entry_id=post.id %}">
+            {{ post.title|default:"Untitled" }}
+        </a>
+    </h3>
+    <p>{{ post.content|truncatewords:30 }}</p>
+    <small>Published: {{ post.published_at|date:"M d, Y" }}</small>
     </div>
     {% empty %}
-    <p>No public posts yet.</p>
+    <p>No visible posts.</p>
     {% endfor %}
 
     {% if user.is_authenticated and user.author.id == author.id %}

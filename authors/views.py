@@ -8,6 +8,7 @@ from entries.models import Entry
 from .models import Author
 from social import services as follow_svc
 from social.models import Follow
+from social import services as svc
 
 class ProfileEditForm(forms.ModelForm):
     class Meta:
@@ -33,16 +34,14 @@ def edit_profile(request, author_id):
 def profile_view(request, author_id):
     author = get_object_or_404(Author, id=author_id)
 
-    # Story (4): Show public entries, newest first
-    if request.user.is_authenticated and request.user.is_staff:
-        posts = Entry.objects.filter(author=author).order_by('-published_at')
-    elif request.user.is_authenticated and author.user_id != request.user.id:
-        posts = Entry.objects.filter(
-            author=author,
-            visibility='PUBLIC'
-        ).order_by('-published_at')
-    elif request.user.is_authenticated and author.user_id == request.user.id:
-        posts = Entry.objects.filter(author=author, is_deleted = False).order_by('-published_at')
+    # Get all entries by this author (including deleted ones)
+    all_entries = Entry.objects.filter(author=author).order_by('-published_at')
+
+    # Filter only those the current user is allowed to see
+    visible_posts = [
+        entry for entry in all_entries
+        if svc.can_view_entry(request.user, entry)
+    ]
 
     is_following = False
     if request.user.is_authenticated and hasattr(request.user, "author") and author.id != request.user.author.id:
@@ -50,10 +49,9 @@ def profile_view(request, author_id):
 
     return render(request, 'authors/profile.html', {
         'author': author,
-        'posts': posts,
+        'posts': visible_posts,
         'is_following': is_following,
     })
-
 def authors_list_view(request):
     authors = Author.objects.all().order_by('display_name')
     paginator = Paginator(authors, 10)  # 10 per page

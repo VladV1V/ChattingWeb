@@ -1,33 +1,29 @@
-<!DOCTYPE html>
+{% load static %}
 <html>
 <head>
     <title>Edit Profile</title>
-    <style>
-        body { font-family: sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; }
-        label { display: block; margin-top: 15px; font-weight: bold; }
-        input, textarea { width: 100%; padding: 8px; margin-top: 5px; box-sizing: border-box; }
-        button { margin-top: 20px; padding: 10px 20px; background: rgb(36, 160, 237); color: white; border: none; cursor: pointer; } /* https://encycolorpedia.com/24a0ed */
-        button:hover { background: #0056b3; }
-    </style>
+    <link rel="stylesheet" href="{% static 'social/css/edit_profile.css' %}">
 </head>
 <body>
+  <div class="container">
     <h1>Edit Your Profile</h1>
     <form method="post">
-        {% csrf_token %}
-        <label>Display Name:</label>
-        {{ form.display_name }}
+      {% csrf_token %}
+      <label>Display Name:</label>
+      {{ form.display_name }}
 
-        <label>Bio:</label>
-        {{ form.bio }}
+      <label>Bio:</label>
+      {{ form.bio }}
 
-        <label>Profile Image URL:</label>
-        {{ form.profile_image }}
+      <label>Profile Image URL:</label>
+      {{ form.profile_image }}
 
-        <label>GitHub URL:</label>
-        {{ form.github }}
+      <label>GitHub URL:</label>
+      {{ form.github }}
 
-        <button type="submit">Save Changes</button>
+      <button type="submit">Save Changes</button>
     </form>
     <p><a href="{% url 'author_profile' author.id %}">← Back to Profile</a></p>
+  </div>
 </body>
 </html>
