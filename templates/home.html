@@ -1,43 +1,48 @@
 {% load static %}
 <html lang="en">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>SocialDistribution</title>
-  <link rel="stylesheet" href="{% static 'social/css/home.css' %}">
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>SocialDistribution</title>
+    <link rel="stylesheet" href="{% static 'social/css/home.css' %}">
 </head>
 <body>
-  <div class="container">
+<div class="container">
     <header>
-      <h1>SocialDistribution <span class="env-tag">dev</span></h1>
-      <p class="subtitle">A decentralized, federated social blogging platform</p>
+        <h1>SocialDistribution <span class="env-tag">dev</span></h1>
+        <p class="subtitle">A decentralized, federated social blogging platform</p>
     </header>
 
     <main>
-      <section class="quick-links">
-        <h2>Quick Access</h2>
-        <ul>
-          <li><a href="/accounts/login/">Log In</a></li>
-          <li><a href="/admin/">Admin Panel</a></li>
-          <li><a href="/authors/">View All Authors</a></li>
-        </ul>
-      </section>
+        <section class="quick-links">
+            <h2>Quick Access</h2>
+            <ul>
+                {% if current_author %}
+                    <li><a href="{% url 'author_profile' current_author.id %}">My Profile</a></li>
+                {% endif %}
+                {% if not user.is_authenticated %}
+                    <li><a href="/accounts/login/">Log In</a></li>
+                {% endif %}
+                <li><a href="/admin/">Admin Panel</a></li>
+                <li><a href="/authors/">View All Authors</a></li>
+            </ul>
+        </section>
 
-      <section class="getting-started">
-        <h2>Getting Started</h2>
-        <ol>
-          <li>Log in or create an account (via admin approval).</li>
-          <li>Visit your author profile at <code>/authors/id/</code></li>
-          <li>Create a new post at <code>/authors/id/entries/new/</code></li>
-          <li>Follow other authors and share content across nodes!</li>
-        </ol>
-        <p class="note">Your author ID is visible in your profile URL after login.</p>
-      </section>
+        <section class="getting-started">
+            <h2>Getting Started</h2>
+            <ol>
+                <li>Log in or create an account (via admin approval).</li>
+                <li>Visit your author profile at <code>/authors/id/</code></li>
+                <li>Create a new post at <code>/authors/id/entries/new/</code></li>
+                <li>Follow other authors and share content across nodes!</li>
+            </ol>
+            <p class="note">Your author ID is visible in your profile URL after login.</p>
+        </section>
     </main>
 
     <footer>
-      <p>Powered by Django CMPUT 404</p>
+        <p>Powered by Django CMPUT 404</p>
     </footer>
-  </div>
+</div>
 </body>
 </html>

@@ -37,16 +37,16 @@
 </head>
 
 <body>
-    <div class="header">
-        <img src="{{ author.profile_image }}" alt="Avatar">
-        <div>
-            <h1>{{ author.display_name }}</h1>
-            {% if author.github %}
+<div class="header">
+    <img src="{{ author.profile_image }}" alt="Avatar">
+    <div>
+        <h1>{{ author.display_name }}</h1>
+        {% if author.github %}
             <p>GitHub: <a href="{{ author.github }}">{{ author.github }}</a></p>
-            {% endif %}
-            <p>{{ author.bio|default:"No bio provided." }}</p>
+        {% endif %}
+        <p>{{ author.bio|default:"No bio provided." }}</p>
 
-            {% if user.is_authenticated and user.author.id != author.id %}
+        {% if user.is_authenticated and user.author.id != author.id %}
             <form method="post" action="{% url 'social:follow_toggle' author.id %}">
                 {% csrf_token %}
                 <input type="hidden" name="next" value="{{ request.get_full_path }}">
@@ -55,28 +55,28 @@
                 </button>
             </form>
 
-            {% endif %}
-        </div>
+        {% endif %}
     </div>
+</div>
 
-    <h2>Public Posts</h2>
-    {% for post in posts %}
-<div class="post">
-    <h3>
-        <a href="{% url 'entries:detail' author_id=author.id entry_id=post.id %}">
-            {{ post.title|default:"Untitled" }}
-        </a>
-    </h3>
-    <p>{{ post.content|truncatewords:30 }}</p>
-    <small>Published: {{ post.published_at|date:"M d, Y" }}</small>
+<h2>Public Posts</h2>
+{% for post in posts %}
+    <div class="post">
+        <h3>
+            <a href="{% url 'entries:detail' author_id=author.id entry_id=post.id %}">
+                {{ post.title|default:"Untitled" }}
+            </a>
+        </h3>
+        <p>{{ post.content|truncatewords:30 }}</p>
+        <small>Published: {{ post.published_at|date:"M d, Y" }}</small>
     </div>
     {% empty %}
     <p>No visible posts.</p>
-    {% endfor %}
+{% endfor %}
 
-    {% if user.is_authenticated and user.author.id == author.id %}
+{% if user.is_authenticated and user.author.id == author.id %}
     <p><a href="{% url 'edit_profile' author.id %}">Edit Profile</a></p>
-    {% endif %}
+{% endif %}
 </body>
 
 </html>
