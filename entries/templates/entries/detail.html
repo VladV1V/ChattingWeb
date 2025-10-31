@@ -48,10 +48,18 @@
 <body>
   <article>
     <h1>{{ entry.title }}</h1>
+    <p class="meta">
+      by <strong>
+        {% if entry.author.get_absolute_url %}
+          <a href="{{ entry.author.get_absolute_url }}">{{ entry.author.display_name }}</a>
+        {% else %}
+          {{ entry.author.display_name }}
+        {% endif %}
+      </strong>
+    </p>
     <p>{{ entry.content|linebreaksbr }}</p>
     <small class="meta">Updated: {{ entry.updated_at }}</small>
   </article>
-
   <!-- Likes -->
   <section class="likes">
     <strong>Likes ({{ likes_count }})</strong>

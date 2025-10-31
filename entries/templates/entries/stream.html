@@ -12,10 +12,15 @@
       <article>
         <h2><a href="{{ e.get_absolute_url }}">{{ e.title }}</a></h2>
         <p>
-          by {{ e.author.displayName }}
+          by
+          <strong>
+            <a href="{% url 'author_profile' author_id=e.author.id %}">
+              {{ e.author.display_name }}
+            </a>
+          </strong>
           • {{ e.updated_at|date:"Y-m-d H:i" }}
           {% if e.visibility != "PUBLIC" %}
-            • {{ e.visibility|title }}
+            • <em>{{ e.visibility|title }}</em>
           {% endif %}
         </p>
         <div>{{ e.content|linebreaksbr }}</div>
