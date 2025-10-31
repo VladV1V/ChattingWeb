@@ -10,7 +10,7 @@
   {% if entries %}
     {% for e in entries %}
       <article>
-        <h2>{{ e.title }}</h2>
+        <h2><a href="{{ e.get_absolute_url }}">{{ e.title }}</a></h2>
         <p>
           by {{ e.author.displayName }}
           • {{ e.updated_at|date:"Y-m-d H:i" }}
