@@ -8,71 +8,80 @@
 </head>
 
 <body>
-<article>
-    <h1>{{ entry.title }}</h1>
-    <p class="meta">
-        by <strong>
-        {% if entry.author.get_absolute_url %}
-            <a href="{{ entry.author.get_absolute_url }}">{{ entry.author.display_name }}</a>
-        {% else %}
-            {{ entry.author.display_name }}
-        {% endif %}
-    </strong>
-    </p>
-    <p>{{ entry.content|linebreaksbr }}</p>
-    <small class="meta">Updated: {{ entry.updated_at }}</small>
-</article>
-<!-- Likes -->
-<section class="likes">
-    <strong>Likes ({{ likes_count }})</strong>
+    <article>
+        <h1>{{ entry.title }}</h1>
+        <p class="meta">
+            by <strong>
+                {% if entry.author.get_absolute_url %}
+                <a href="{{ entry.author.get_absolute_url }}">{{ entry.author.display_name }}</a>
+                {% else %}
+                {{ entry.author.display_name }}
+                {% endif %}
+            </strong>
+        </p>
+        <p>{{ entry.content|linebreaksbr }}</p>
+        <small class="meta">Updated: {{ entry.updated_at }}</small>
 
-    {% if user_can_like %}
+        {% if can_share %}
+        <section class="share">
+        <button class="btn" id="copy-link-btn" data-url="{{ share_url }}">Copy Link</button>
+        <span id="copy-status" class="muted" aria-live="polite"></span>
+        </section>
+        {% endif %}
+        <script defer src="{% static 'social/js/copy-link.js' %}"></script>
+    </article>
+
+    <!-- Likes -->
+    <section class="likes">
+        <strong>Likes ({{ likes_count }})</strong>
+
+        {% if user_can_like %}
         <form method="post" action="{{ like_create_url }}" style="display:inline-block; margin-left: 8px;">
             {% csrf_token %}
             <input type="hidden" name="next" value="{{ request.get_full_path }}">
             {% if user_already_liked %}
-                <button type="submit" class="btn" disabled>Liked</button>
+            <button type="submit" class="btn" disabled>Liked</button>
             {% else %}
-                <button type="submit" class="btn">Like</button>
+            <button type="submit" class="btn">Like</button>
             {% endif %}
         </form>
-    {% else %}
+        {% else %}
         <span class="muted" style="margin-left:8px;">You can't like this entry.</span>
-    {% endif %}
+        {% endif %}
 
-    {% if likes %}
+        {% if likes %}
         <ul class="likes-list">
             {% for like in likes %}
-                <li>
-                    <!-- Adjust if your Like model stores author_fqid/actor display names differently -->
-                    {{ like.author_fqid|default:like.author }}
-                    <span class="muted">— {{ like.published }}</span>
-                </li>
+            <li>
+                <!-- Adjust if your Like model stores author_fqid/actor display names differently -->
+                {{ like.author_fqid|default:like.author }}
+                <span class="muted">— {{ like.published }}</span>
+            </li>
             {% endfor %}
         </ul>
-    {% endif %}
-</section>
+        {% endif %}
+    </section>
 
-<!-- Comments -->
-<section class="comments">
-    <strong>Comments ({{ comments|length }})</strong>
+    <!-- Comments -->
+    <section class="comments">
+        <strong>Comments ({{ comments|length }})</strong>
 
-    {% if comments %}
+        {% if comments %}
         <ul class="comments-list">
             {% for c in comments %}
-                <li>
-                    <div><strong>{{ c.author_fqid|default:"Anonymous" }}</strong>
-                        <span class="muted">— {{ c.published }}</span>
-                    </div>
-                    <div>{{ c.comment|linebreaksbr }}</div>
-                </li>
+            <li>
+                <div><strong>{{ c.author_fqid|default:"Anonymous" }}</strong>
+                    <span class="muted">— {{ c.published }}</span>
+                </div>
+                <div>{{ c.comment|linebreaksbr }}</div>
+            </li>
             {% endfor %}
         </ul>
-    {% else %}
+        {% else %}
         <p class="muted">No comments yet.</p>
-    {% endif %}
+        {% endif %}
 
-    {% if user_can_comment %}
+        {% if user_can_comment %}
         <form class="comment-form" method="post" action="{{ comment_create_url }}">
             {% csrf_token %}
             <input type="hidden" name="next" value="{{ request.get_full_path }}">
@@ -84,12 +93,12 @@
                 <button type="submit" class="btn">Post Comment</button>
             </p>
         </form>
-    {% else %}
+        {% else %}
         <p class="muted">You can’t comment on this entry.</p>
-    {% endif %}
-</section>
+        {% endif %}
+    </section>
 
-{% if request.user.is_authenticated and entry.author.user == request.user %}
+    {% if request.user.is_authenticated and entry.author.user == request.user %}
     <hr>
     <p>
         <a href="{% url 'entries:edit' author_id=entry.author.id entry_id=entry.id %}">Edit</a>
@@ -98,7 +107,7 @@
         {% csrf_token %}
         <button type="submit" class="btn">Delete</button>
     </form>
-{% endif %}
+    {% endif %}
 </body>
 
 </html>

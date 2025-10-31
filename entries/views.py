@@ -80,6 +80,9 @@ def entry_detail(request, author_id, entry_id):
 
     entry_fqid = request.build_absolute_uri(entry.get_absolute_url())
 
+    share_url = entry_fqid
+    can_share = (entry.visibility in {PUBLIC, UNLISTED}) and (not entry.is_deleted)
+
     likes_qs = Like.objects.filter(object=entry_fqid).order_by("published")
     comments_qs = Comment.objects.filter(entry=entry_fqid).order_by("published")
 
@@ -90,12 +93,10 @@ def entry_detail(request, author_id, entry_id):
     if request.user.is_authenticated and user_can_like:
         try:
             me = svc.get_author_for_user(request.user)
-            # If your Like model uses author_fqid (string), adapt this line accordingly:
             user_already_liked = Like.objects.filter(author=me, object=entry_fqid).exists()
         except Exception:
             user_already_liked = False
 
-    # explicit endpoints that match your split views
     like_create_url = reverse(
         "social:create_entry_like",
         kwargs={"author_serial": str(author.id), "entry_serial": str(entry.id)},
@@ -119,6 +120,8 @@ def entry_detail(request, author_id, entry_id):
             "user_already_liked": user_already_liked,
             "like_create_url": like_create_url,
             "comment_create_url": comment_create_url,
+            "share_url": share_url,
+            "can_share": can_share,
         },
     )
 
