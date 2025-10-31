@@ -191,3 +191,20 @@ def stream(request):
 
     visible = visible.order_by("-updated_at", "-published_at")[:50]
     return render(request, "entries/stream.html", {"entries": visible})
+
+
+@login_required
+def create_entry(request, author_id):
+    author = get_object_or_404(Author, id=author_id, user=request.user)
+
+    if request.method == 'POST':
+        form = EntryForm(request.POST)
+        if form.is_valid():
+            entry = form.save(commit=False)
+            entry.author = author
+            entry.save()
+            return redirect('author_profile', author_id=author.id)
+    else:
+        form = EntryForm()
+
+    return render(request, 'entries/create_entry.html', {'form': form, 'author': author})

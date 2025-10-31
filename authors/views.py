@@ -10,6 +10,7 @@ from social import services as follow_svc
 from social.models import Follow
 from social import services as svc
 
+
 class ProfileEditForm(forms.ModelForm):
     class Meta:
         model = Author
@@ -17,6 +18,7 @@ class ProfileEditForm(forms.ModelForm):
         widgets = {
             'bio': forms.Textarea(attrs={'rows': 3, 'placeholder': 'Tell us about yourself.'}),
         }
+
 
 @login_required
 def edit_profile(request, author_id):
@@ -52,6 +54,8 @@ def profile_view(request, author_id):
         'posts': visible_posts,
         'is_following': is_following,
     })
+
+
 def authors_list_view(request):
     authors = Author.objects.all().order_by('display_name')
     paginator = Paginator(authors, 10)  # 10 per page
