@@ -1,13 +1,15 @@
 {% load static %}
-<!doctype html>
 <html>
-<head><meta charset="utf-8"><title>New Entry</title></head>
+<link rel="stylesheet" href="{% static 'social/css/create.css' %}">
+<head>
+    <meta charset="utf-8">
+    <title>New Entry</title></head>
 <body>
-  <h1>New Entry</h1>
-  <form method="post">
+<h1>New Entry</h1>
+<form method="post">
     {% csrf_token %}
     {{ form.as_p }}
     <button type="submit">Publish</button>
-  </form>
+</form>
 </body>
 </html>
