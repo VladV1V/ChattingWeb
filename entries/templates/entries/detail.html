@@ -24,8 +24,8 @@
 
         {% if can_share %}
         <section class="share">
-        <button class="btn" id="copy-link-btn" data-url="{{ share_url }}">Copy Link</button>
-        <span id="copy-status" class="muted" aria-live="polite"></span>
+            <button class="btn" id="copy-link-btn" data-url="{{ share_url }}">Copy Link</button>
+            <span id="copy-status" class="muted" aria-live="polite"></span>
         </section>
         {% endif %}
         <script defer src="{% static 'social/js/copy-link.js' %}"></script>
@@ -54,7 +54,7 @@
             {% for like in likes %}
             <li>
                 <!-- Adjust if your Like model stores author_fqid/actor display names differently -->
-                {{ like.author_fqid|default:like.author }}
+                {{ like.display_name }}
                 <span class="muted">— {{ like.published }}</span>
             </li>
             {% endfor %}
@@ -70,7 +70,7 @@
         <ul class="comments-list">
             {% for c in comments %}
             <li>
-                <div><strong>{{ c.author_fqid|default:"Anonymous" }}</strong>
+                <div><strong>{{ c.display_name|default:"Anonymous" }}</strong>
                     <span class="muted">— {{ c.published }}</span>
                 </div>
                 <div>{{ c.comment|linebreaksbr }}</div>

@@ -79,12 +79,33 @@ def entry_detail(request, author_id, entry_id):
         raise Http404("Entry not found.")
 
     entry_fqid = request.build_absolute_uri(entry.get_absolute_url())
-
     share_url = entry_fqid
     can_share = (entry.visibility in {PUBLIC, UNLISTED}) and (not entry.is_deleted)
 
     likes_qs = Like.objects.filter(object=entry_fqid).order_by("published")
     comments_qs = Comment.objects.filter(entry=entry_fqid).order_by("published")
+
+    # ---- ADD THIS ----
+    def resolve_display_name(fqid_or_id):
+        """Try to map Like.author_fqid or Comment.author_fqid -> Author.display_name"""
+        try:
+            # extract the last segment after /authors/
+            from urllib.parse import urlparse
+            path = urlparse(str(fqid_or_id)).path
+            author_uuid = path.rstrip('/').split('/')[-1]
+            author_obj = Author.objects.filter(id=author_uuid).first()
+            if author_obj:
+                return author_obj.display_name
+        except Exception:
+            pass
+        return str(fqid_or_id)
+
+    for like in likes_qs:
+        like.display_name = resolve_display_name(getattr(like, "author_fqid", None) or getattr(like, "author", None))
+
+    for c in comments_qs:
+        c.display_name = resolve_display_name(getattr(c, "author_fqid", None))
+    # ---- END ADD ----
 
     user_can_like = svc.can_like_entry(request.user, entry)
     user_can_comment = svc.can_comment_on(request.user, entry)
