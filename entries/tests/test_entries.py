@@ -46,7 +46,7 @@ class EntriesFlowTests(TestCase):
 
     def test_create_plaintext_entry(self):
         url = reverse("entries:create", args=[self.serial])
-        resp = self.client.post(url, {"title": "Hello", "content": "World"})
+        resp = self.client.post(url, {"title": "Hello", "content": "World", "visibility": PUBLIC})
         self.assertEqual(resp.status_code, 302, resp.content)
         e = Entry.objects.get(title="Hello")
         self.assertEqual(e.visibility, PUBLIC)
@@ -56,7 +56,7 @@ class EntriesFlowTests(TestCase):
     def test_edit_entry_retains_id(self):
         e = Entry.objects.create(author=self.author, title="T", content="A")
         url = reverse("entries:edit", args=[self.serial, e.id])
-        resp = self.client.post(url, {"title": "T2", "content": "B"})
+        resp = self.client.post(url, {"title": "T2", "content": "B", "visibility": PUBLIC})
         self.assertEqual(resp.status_code, 302)
         old_id = e.id
         e.refresh_from_db()
