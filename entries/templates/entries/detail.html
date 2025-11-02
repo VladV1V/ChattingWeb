@@ -10,6 +10,11 @@
 <body>
     <article>
         <h1>{{ entry.title }}</h1>
+        {% if entry.image %}
+            <div>
+                <img src="{{ entry.image.url }}" alt="Entry Image" style="max-width: 100%; height: auto;">
+            </div>
+        {% endif %}
         <p class="meta">
             by <strong>
                 {% if entry.author.get_absolute_url %}

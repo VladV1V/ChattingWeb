@@ -40,6 +40,7 @@ class Entry(models.Model):
     published_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
     source_id = models.CharField(max_length=64, null=True, blank=True, db_index=True)
+    image = models.ImageField(upload_to="images/", blank=True, null=True)
 
     class Meta:
         ordering = ["-updated_at"]

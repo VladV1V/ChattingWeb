@@ -56,7 +56,7 @@ def entry_create(request, author_id):
         return HttpResponseForbidden("You cannot create entries for this author.")
 
     if request.method == "POST":
-        form = EntryForm(request.POST)
+        form = EntryForm(request.POST, request.FILES)
         if form.is_valid():
             entry: Entry = form.save(commit=False)
             entry.author = author
@@ -161,7 +161,7 @@ def entry_edit(request, author_id, entry_id):
         return HttpResponseForbidden("Cannot edit a deleted entry.")
 
     if request.method == "POST":
-        form = EntryForm(request.POST, instance=entry)
+        form = EntryForm(request.POST, request.FILES, instance=entry)
         if form.is_valid():
             entry = form.save(commit=False)
             if entry.visibility == DELETED:
@@ -228,7 +228,7 @@ def create_entry(request, author_id):
     author = get_object_or_404(Author, id=author_id, user=request.user)
 
     if request.method == 'POST':
-        form = EntryForm(request.POST)
+        form = EntryForm(request.POST, request.FILES)
         if form.is_valid():
             entry = form.save(commit=False)
             entry.author = author
