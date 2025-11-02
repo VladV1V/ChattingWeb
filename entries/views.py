@@ -61,7 +61,10 @@ def entry_create(request, author_id):
             entry: Entry = form.save(commit=False)
             entry.author = author
             entry.content_type = DEFAULT_CONTENT_TYPE
-            entry.is_deleted = False
+            if entry.visibility == DELETED:
+                entry.is_deleted = True
+            else:
+                entry.is_deleted = False
             entry.save()
             return HttpResponseRedirect(entry.get_absolute_url())
     else:
@@ -161,6 +164,10 @@ def entry_edit(request, author_id, entry_id):
         form = EntryForm(request.POST, instance=entry)
         if form.is_valid():
             entry = form.save(commit=False)
+            if entry.visibility == DELETED:
+                entry.is_deleted = True
+            else:
+                entry.is_deleted = False
             entry.save()
             return HttpResponseRedirect(entry.get_absolute_url())
     else:
