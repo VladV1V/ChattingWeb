@@ -37,7 +37,7 @@ def profile_view(request, author_id):
     author = get_object_or_404(Author, id=author_id)
 
     # Get all entries by this author (including deleted ones)
-    all_entries = Entry.objects.filter(author=author).order_by('-published_at')
+    all_entries = Entry.objects.filter(author=author , is_deleted=False).order_by('-published_at')
 
     # Filter only those the current user is allowed to see
     visible_posts = [
