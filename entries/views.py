@@ -61,7 +61,6 @@ def entry_create(request, author_id):
             entry: Entry = form.save(commit=False)
             entry.author = author
             entry.content_type = DEFAULT_CONTENT_TYPE
-            entry.visibility = PUBLIC
             entry.is_deleted = False
             entry.save()
             return HttpResponseRedirect(entry.get_absolute_url())
