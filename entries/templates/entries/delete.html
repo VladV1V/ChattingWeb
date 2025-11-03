@@ -1,4 +1,5 @@
-<!doctype html>
+{% extends "social/navbar.html" %}
+{% block content %}
 <html>
 <head><meta charset="utf-8"><title>Delete Entry</title></head>
 <body>
@@ -11,3 +12,4 @@
   <p><a href="{{ entry.get_absolute_url }}">Cancel</a></p>
 </body>
 </html>
+{% endblock %}

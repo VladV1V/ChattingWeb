@@ -1,3 +1,5 @@
+{% extends "social/navbar.html" %}
+{% block content %}
 {% load static %}
 <html>
 <link rel="stylesheet" href="{% static 'social/css/create.css' %}">
@@ -14,4 +16,4 @@
 <p><a href="{{ entry.get_absolute_url }}">Back</a></p>
 </body>
 </html>
-
+{% endblock %}
