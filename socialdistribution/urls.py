@@ -21,6 +21,15 @@ from authors import views as author_views
 from django.contrib.auth import views as auth_views
 from django.conf import settings
 from django.conf.urls.static import static
+try:
+    from importlib import import_module as _import_module
+    _spec_views = _import_module("drf_spectacular.views")
+    SpectacularAPIView = _spec_views.SpectacularAPIView
+    SpectacularSwaggerView = _spec_views.SpectacularSwaggerView
+    SpectacularRedocView = _spec_views.SpectacularRedocView
+    _HAVE_SPECTACULAR = True
+except Exception:
+    _HAVE_SPECTACULAR = False
 
 urlpatterns = [
     path("admin/", admin.site.urls),
@@ -41,3 +50,11 @@ urlpatterns = [
     path("accounts/", include("django.contrib.auth.urls")),
 ]
 urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
+
+if _HAVE_SPECTACULAR:
+    urlpatterns += [
+        # OpenAPI schema & Swagger UI
+        path("api/schema/", SpectacularAPIView.as_view(), name="schema"),
+        path("api/docs/", SpectacularSwaggerView.as_view(url_name="schema"), name="swagger-ui"),
+        path("api/redoc/", SpectacularRedocView.as_view(url_name="schema"), name="redoc"),
+    ]
