@@ -17,7 +17,7 @@
         <p>
           by
           <strong>
-            <a href="{% url 'author_profile' author_id=e.author.id %}">
+            <a href="{% url 'authors:author_profile' author_id=e.author.id %}">
               {{ e.author.display_name }}
             </a>
           </strong>

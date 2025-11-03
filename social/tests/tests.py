@@ -8,7 +8,7 @@ from social.models import Follow, Comment, Like
 
 def make_author(username, password="pw"):
     user = User.objects.create_user(username=username, password=password)
-    author = Author.objects.create(user=user, display_name=username, host="http://testserver/")
+    author = Author.objects.create(user=user, display_name=username, host="http://testserver/", is_approved=True)
     return user, author
 
 class TestSocialIntegration(TestCase):

@@ -12,6 +12,7 @@ class Author(models.Model):
     github = models.URLField(blank=True, null=True)
     profile_image = models.URLField(blank=True, null=True)
     bio = models.TextField(blank=True)
+    is_approved = models.BooleanField(default=False)  
 
     def save(self, *args, **kwargs):
         if not self.url:

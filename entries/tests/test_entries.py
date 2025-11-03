@@ -34,6 +34,7 @@ def make_author(username="user", serial=None, password="pw", is_staff=True):
             "host": TEST_HOST,
             display_field: username.capitalize(),
             "user": user,
+            "is_approved": True,
         },
     )
     return user, author, serial

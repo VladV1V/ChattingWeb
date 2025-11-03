@@ -19,14 +19,15 @@
             <h2>Quick Access</h2>
             <ul>
                 {% if current_author %}
-                    <li><a href="{% url 'author_profile' current_author.id %}">My Profile</a></li>
+                    <li><a href="{% url 'authors:author_profile' current_author.id %}">My Profile</a></li>
                 {% endif %}
                 {% if not user.is_authenticated %}
-                    <li><a href="/accounts/login/">Log In</a></li>
+                    <li><a href="{% url 'login' %}">Log In</a></li>
+                    <li><a href="{% url 'authors:signup' %}">Sign Up</a></li>
                 {% endif %}
-                <li><a href="/stream/">Stream</a></li>
-                <li><a href="/admin/">Admin Panel</a></li>
-                <li><a href="/authors/">View All Authors</a></li>
+                <li><a href="{% url 'entries:stream' %}">Stream</a></li>
+                <li><a href="{% url 'admin:index' %}">Admin Panel</a></li>
+                <li><a href="{% url 'authors:authors_list' %}">View All Authors</a></li>
             </ul>
         </section>
 

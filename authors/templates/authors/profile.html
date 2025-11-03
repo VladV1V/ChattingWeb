@@ -132,7 +132,9 @@
     <p>No visible posts.</p>
 {% endfor %}
 
-
+{% if user.is_authenticated and user.author.id == author.id %}
+<p><a href="{% url 'authors:edit_profile' author.id %}">Edit Profile</a></p>
+{% endif %}
 </body>
 
 </html>

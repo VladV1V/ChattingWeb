@@ -1,8 +1,9 @@
 from django.core.paginator import Paginator
-from django.shortcuts import redirect
+from django.shortcuts import redirect, render, get_object_or_404
 from django.contrib.auth.decorators import login_required
 from django import forms
-from django.shortcuts import render, get_object_or_404
+from django.contrib import messages
+from django.contrib.auth.forms import UserCreationForm
 
 from entries.models import Entry
 from .models import Author
@@ -65,3 +66,27 @@ def authors_list_view(request):
     return render(request, 'authors/authors_list.html', {
         'page_obj': page_obj
     })
+
+
+def signup(request):
+    if request.method == 'POST':
+        form = UserCreationForm(request.POST)
+        if form.is_valid():
+            user = form.save()
+            author = Author.objects.create(
+                user=user,
+                display_name=user.username,
+                is_approved=False
+            )
+            messages.success(request, 'Account created! Waiting for admin approval.')
+            return redirect('login')
+    else:
+        form = UserCreationForm()
+    return render(request, 'registration/signup.html', {'form': form})
+
+
+@login_required
+def pending_approval(request):
+    if request.user.is_staff or (hasattr(request.user, 'author') and request.user.author.is_approved):
+        return redirect('home')
+    return render(request, 'authors/pending_approval.html')
