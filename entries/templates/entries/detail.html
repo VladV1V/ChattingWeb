@@ -24,7 +24,14 @@
                 {% endif %}
             </strong>
         </p>
-        <p>{{ entry.content|linebreaksbr }}</p>
+        {% if entry.content_type == "text/markdown" %}
+            <div id="md-source" style="display:none;">{{ entry.content }}</div>
+            <div id="md-content"></div>
+            <script src="{% static 'markdown-editor.min.js' %}"></script>
+        {% else %}
+            <p>{{ entry.content|linebreaksbr }}</p>
+        {% endif %}
+            
         <small class="meta">Updated: {{ entry.updated_at }}</small>
 
         {% if can_share %}
