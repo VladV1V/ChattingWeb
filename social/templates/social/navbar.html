@@ -79,9 +79,7 @@
             <li><a href="/stream/">Stream</a></li>
             <li><a href="/authors/">Authors</a></li>
             {% if user.is_authenticated %}
-                {% if current_author %}
-                    <li><a href="/authors/{{ current_author.id }}/">My Profile</a></li>
-                {% endif %}
+                <li><a href="/authors/{{ current_author.id }}/">My Profile</a></li>
                 <li><a href="/accounts/logout/">Log Out</a></li>
             {% else %}
                 <li><a href="/accounts/login/">Log In</a></li>
