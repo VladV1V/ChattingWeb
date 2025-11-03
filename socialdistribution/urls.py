@@ -21,6 +21,20 @@ from authors import views as author_views
 from django.contrib.auth import views as auth_views
 from django.conf import settings
 from django.conf.urls.static import static
+from social.api import (
+    ping,
+    api_create_entry_comment,
+    api_list_entry_comments,
+    api_list_entry_likes,
+    api_create_entry_like,
+    api_list_comment_likes,
+    api_create_comment_like,
+    api_follow_request,
+    api_follow_requests_list,
+    api_approve_follow,
+    api_deny_follow,
+    api_follow_toggle,
+)
 try:
     from importlib import import_module as _import_module
     _spec_views = _import_module("drf_spectacular.views")
@@ -48,6 +62,18 @@ urlpatterns = [
     ), name="login"),
 
     path("accounts/", include("django.contrib.auth.urls")),
+    path("api/ping/", ping, name="api-ping"),
+    path("api/authors/<uuid:author_serial>/entries/<uuid:entry_serial>/comments/create", api_create_entry_comment, name="api-create-entry-comment"),
+    path("api/authors/<uuid:author_serial>/entries/<uuid:entry_serial>/comments", api_list_entry_comments, name="api-list-entry-comments"),
+    path("api/authors/<uuid:author_serial>/entries/<uuid:entry_serial>/likes", api_list_entry_likes, name="api-list-entry-likes"),
+    path("api/authors/<uuid:author_serial>/entries/<uuid:entry_serial>/likes/create", api_create_entry_like, name="api-create-entry-like"),
+    path("api/comments/<path:comment_fqid>/likes", api_list_comment_likes, name="api-list-comment-likes"),
+    path("api/comments/<path:comment_fqid>/likes/create", api_create_comment_like, name="api-create-comment-like"),
+    path("api/authors/<uuid:author_id>/follow/<uuid:target_id>/", api_follow_request, name="api-follow-request"),
+    path("api/authors/<uuid:author_id>/follow-requests/", api_follow_requests_list, name="api-follow-requests-list"),
+    path("api/authors/<uuid:author_id>/follow-requests/<int:request_id>/approve/", api_approve_follow, name="api-approve-follow"),
+    path("api/authors/<uuid:author_id>/follow-requests/<int:request_id>/deny/", api_deny_follow, name="api-deny-follow"),
+    path("api/authors/<uuid:target_id>/follow_toggle/", api_follow_toggle, name="api-follow-toggle"),
 ]
 urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
 

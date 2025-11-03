@@ -159,6 +159,12 @@ CORS_ALLOW_ALL_ORIGINS = False
 # DRF & drf-spectacular (OpenAPI/Swagger)
 REST_FRAMEWORK = {
     'DEFAULT_SCHEMA_CLASS': 'drf_spectacular.openapi.AutoSchema',
+    'DEFAULT_AUTHENTICATION_CLASSES': [
+        'rest_framework.authentication.SessionAuthentication',
+    ],
+    'DEFAULT_PERMISSION_CLASSES': [
+        'rest_framework.permissions.IsAuthenticatedOrReadOnly',
+    ],
 }
 
 SPECTACULAR_SETTINGS = {
