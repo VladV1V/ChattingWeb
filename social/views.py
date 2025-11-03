@@ -70,7 +70,19 @@ def approve_follow(request, author_id, request_id):
     f = get_object_or_404(Follow, id=request_id, to_author=author, status="pending")
     f.status = "approved"
     f.save(update_fields=["status"])
-    return JsonResponse({"message": "Follow request approved."})
+
+    #In-case we want to change it back to : return JsonResponse({"message": "Follow request approved."})
+    
+    #the code below always returns JSON but also triggers redirect back to author's profile page
+    response = JsonResponse({
+        "message": "Follow request approved.",
+        "redirect_url": f"/authors/{author_id}/"
+    })
+    response.status_code = 302
+    response["Location"] = f"/authors/{author_id}/"
+    return response
+
+
 
 
 @login_required
