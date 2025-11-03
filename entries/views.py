@@ -1,4 +1,4 @@
-# entries/views.py
+# Used cursor to generate code and fix some issues. 
 import re
 from django.contrib.auth.decorators import login_required
 from django.views.decorators.http import require_POST
@@ -88,7 +88,7 @@ def entry_detail(request, author_id, entry_id):
     likes_qs = Like.objects.filter(object=entry_fqid).order_by("published")
     comments_qs = Comment.objects.filter(entry=entry_fqid).order_by("published")
 
-    # ---- ADD THIS ----
+    # ---- ADD THIS ---- Used cursor here (Help resolve issues with likes and comments).
     def resolve_display_name(fqid_or_id):
         """Try to map Like.author_fqid or Comment.author_fqid -> Author.display_name"""
         try:

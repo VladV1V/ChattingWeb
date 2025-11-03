@@ -263,6 +263,10 @@ def list_comment_likes(request, comment_fqid):
     })
 
 
+
+"""
+We used cursor to generate code and help us implement likes on comments. (Help resolve issues with likes on comments).
+"""
 @require_POST
 @login_required
 def create_comment_like(request, comment_fqid):

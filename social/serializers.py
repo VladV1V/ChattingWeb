@@ -1,3 +1,7 @@
+"""
+We used cursor to generate code and help us implement swagger. (Help resolve issues with swagger).
+"""
+
 from rest_framework import serializers
 
 
