@@ -237,7 +237,8 @@ def create_entry_like(request, author_serial, entry_serial):
         return _safe_back_to_entry(request, author_serial, entry_serial)
 
     me_author = svc.get_author_for_user(request.user)
-    created = svc.add_like(request=request, me_author=me_author, entry_fqid=entry_fqid)
+    created = svc.add_like(request=request, me_author=me_author, object_fqid=entry_fqid)
+
 
     if request.headers.get("x-requested-with") == "XMLHttpRequest":
         return JsonResponse({"ok": True, "created": created}, status=201 if created else 200)
