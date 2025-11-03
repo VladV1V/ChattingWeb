@@ -105,7 +105,7 @@ def follow_toggle(request, target_id):
     next_url = request.POST.get("next") or request.GET.get("next") or request.META.get("HTTP_REFERER")
     if next_url and url_has_allowed_host_and_scheme(next_url, allowed_hosts={request.get_host()}):
         return redirect(next_url)
-    return redirect("author_profile", author_id=to_author.id)
+    return redirect("authors:author_profile", author_id=to_author.id)
 
 
 # Comments API (split: list vs create)

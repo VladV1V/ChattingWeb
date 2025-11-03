@@ -78,12 +78,24 @@
             <li><a href="/">Home</a></li>
             <li><a href="/stream/">Stream</a></li>
             <li><a href="/authors/">Authors</a></li>
-            {% if user.is_authenticated %}
-              <li><a href="{% url 'author_profile' current_author.id %}">My Profile</a></li>
-
-                <li><a href="/accounts/logout/">Log Out</a></li>
+            {% if current_author %}
+              <li><a href="{% url 'authors:author_profile' current_author.id %}">My Profile</a></li>
+              <li>
+                <form method="post" action="{% url 'logout' %}">
+                  {% csrf_token %}
+                  <button type="submit" style="background:none;border:none;color:#ecf0f1;cursor:pointer;font:inherit;padding:0;">Log Out</button>
+                </form>
+              </li>
+            {% elif user.is_authenticated %}
+              <li><a href="{% url 'authors:pending_approval' %}">Pending Approval</a></li>
+              <li>
+                <form method="post" action="{% url 'logout' %}">
+                  {% csrf_token %}
+                  <button type="submit" style="background:none;border:none;color:#ecf0f1;cursor:pointer;font:inherit;padding:0;">Log Out</button>
+                </form>
+              </li>
             {% else %}
-                <li><a href="/accounts/login/">Log In</a></li>
+              <li><a href="/accounts/login/">Log In</a></li>
             {% endif %}
             {% if user.is_staff %}
                 <li><a href="/admin/">Admin</a></li>

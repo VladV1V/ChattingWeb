@@ -28,7 +28,7 @@ def edit_profile(request, author_id):
         form = ProfileEditForm(request.POST, instance=author)
         if form.is_valid():
             form.save()
-            return redirect('author_profile', author_id=author.id)
+            return redirect('authors:author_profile', author_id=author.id)
     else:
         form = ProfileEditForm(instance=author)
     return render(request, 'authors/edit_profile.html', {'form': form, 'author': author})

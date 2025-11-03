@@ -237,7 +237,7 @@ def create_entry(request, author_id):
             entry.author = author
             markdown = request.POST.get("markdown")
             entry.content_type = "text/markdown" if markdown else "text/plain"
-            return redirect('author_profile', author_id=author.id)
+            return HttpResponseRedirect(reverse('authors:author_profile', kwargs={'author_id': author.id}))
     else:
         form = EntryForm()
 
