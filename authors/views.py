@@ -47,13 +47,18 @@ def profile_view(request, author_id):
     ]
 
     is_following = False
-    if request.user.is_authenticated and hasattr(request.user, "author") and author.id != request.user.author.id:
-        is_following = follow_svc.display_follow_for_viewer(request.user.author, author)
+    pending_requests_count = 0
+    if request.user.is_authenticated and hasattr(request.user, "author"):
+        if author.id != request.user.author.id:
+            is_following = follow_svc.display_follow_for_viewer(request.user.author, author)
+        else:
+            pending_requests_count = Follow.objects.filter(to_author=author, status="pending").count()
 
     return render(request, 'authors/profile.html', {
         'author': author,
         'posts': visible_posts,
         'is_following': is_following,
+        'pending_requests_count': pending_requests_count,
     })
 
 

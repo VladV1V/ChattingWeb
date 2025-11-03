@@ -1,0 +1,51 @@
+{% extends "social/navbar.html" %}
+{% block content %}
+<html>
+<head>
+  <title>Follow Requests</title>
+  <style>
+    .container { max-width: 800px; margin: 1.5rem auto; font-family: system-ui, sans-serif; }
+    ul { list-style: none; padding: 0; }
+    li { display: flex; align-items: center; justify-content: space-between; padding: 0.75rem 0; border-bottom: 1px solid #eee; }
+    .actions { display: flex; gap: 0.5rem; }
+    .btn { padding: 6px 10px; border-radius: 6px; background: #2563eb; color: #fff; border: none; cursor: pointer; }
+    .btn.deny { background: #ef4444; }
+    .muted { color: #6b7280; }
+  </style>
+  </head>
+<body>
+  <div class="container">
+    <h1>Follow Requests</h1>
+    <p class="muted">Incoming requests to follow <strong>{{ author.display_name }}</strong></p>
+
+    {% if requests %}
+    <ul>
+      {% for r in requests %}
+      <li>
+        <div>
+          <strong>{{ r.from_author.display_name }}</strong>
+          <span class="muted">requested on {{ r.created_at }}</span>
+        </div>
+        <div class="actions">
+          <form method="post" action="{% url 'social:approve-follow' author_id=author.id request_id=r.id %}">
+            {% csrf_token %}
+            <button type="submit" class="btn">Approve</button>
+          </form>
+          <form method="post" action="{% url 'social:deny-follow' author_id=author.id request_id=r.id %}">
+            {% csrf_token %}
+            <button type="submit" class="btn deny">Deny</button>
+          </form>
+        </div>
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}
+      <p>No pending requests.</p>
+    {% endif %}
+
+    <p><a href="{% url 'authors:author_profile' author.id %}">← Back to Profile</a></p>
+  </div>
+</body>
+</html>
+{% endblock %}
+
