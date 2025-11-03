@@ -21,8 +21,14 @@
         .header {
             display: flex;
             align-items: center;
-            gap: 20px;
+            justify-content: space-between;
             margin-bottom: 30px;
+        }
+
+        .header-left {
+            display: flex;
+            align-items: center;
+            gap: 20px;
         }
 
         .post {
@@ -33,40 +39,84 @@
         .post:last-child {
             border-bottom: none;
         }
+
+        .btn {
+            display: inline-block;
+            padding: 8px 12px;
+            border-radius: 6px;
+            background: #2563eb;
+            color: white;
+            text-decoration: none;
+            font-weight: 600;
+            margin-left: 8px;
+        }
+
+        .btn:hover {
+            background: #1d4ed8;
+        }
+
+        .action-buttons {
+            display: flex;
+            align-items: center;
+        }
+
+        .profile-header {
+            margin-bottom: 10px;
+            margin-left: 0;
+            padding-left: 0;
+        }
+
+        h2, p, div, a {
+            margin-left: 0;
+            padding-left: 0;
+        }
     </style>
 </head>
 
 <body>
+
 <div class="header">
-    <img src="{{ author.profile_image }}" alt="Avatar">
-    <div>
-        <h1>{{ author.display_name }}</h1>
-        {% if author.github %}
-            <p>GitHub: <a href="{{ author.github }}">{{ author.github }}</a></p>
-        {% endif %}
-        <p>{{ author.bio|default:"No bio provided." }}</p>
+    <div class="header-left">
+        <img src="{{ author.profile_image }}" alt="Avatar">
+        <div>
+            <h1>{{ author.display_name }}</h1>
+            {% if author.github %}
+                <p>GitHub: <a href="{{ author.github }}">{{ author.github }}</a></p>
+            {% endif %}
+            <p>{{ author.bio|default:"No bio provided." }}</p>
 
-        {% if user.is_authenticated and user.author.id != author.id %}
-            <form method="post" action="{% url 'social:follow_toggle' author.id %}">
-                {% csrf_token %}
-                <input type="hidden" name="next" value="{{ request.get_full_path }}">
-                <button type="submit">
-                    {% if is_following %}Unfollow{% else %}Follow{% endif %}
-                </button>
-            </form>
+            {% if user.is_authenticated and user.author.id != author.id %}
+                <form method="post" action="{% url 'social:follow_toggle' author.id %}">
+                    {% csrf_token %}
+                    <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                    <button type="submit">
+                        {% if is_following %}Unfollow{% else %}Follow{% endif %}
+                    </button>
+                </form>
+            {% endif %}
+        </div>
+    </div>
 
+    <div class="action-buttons">
+        {% if user.is_authenticated %}
+            <a href="{% url 'entries:stream' %}" class="btn">Your Stream</a>
+            {% if user.author.id == author.id %}
+                <a href="{% url 'edit_profile' author.id %}" class="btn">Edit Profile</a>
+            {% endif %}
         {% endif %}
     </div>
 </div>
 
 <h2>Public Posts</h2>
-<div class="profile-header">
+
+<div class="profile-header" style="margin-left: 0; padding-left: 0;">
     {% if user.is_authenticated and user.author.id == author.id %}
-        <a href="{% url 'entries:create_entry' author_id=author.id %}" class="btn btn-primary">
+        <a href="{% url 'entries:create_entry' author_id=author.id %}" class="btn" style="margin-left: 0;">
             Create New Entry
         </a>
     {% endif %}
 </div>
+
 {% for post in posts %}
     <div class="post">
         <h3>
@@ -77,13 +127,9 @@
         <p>{{ post.content|truncatewords:30 }}</p>
         <small>Published: {{ post.published_at|date:"M d, Y" }}</small>
     </div>
-    {% empty %}
+{% empty %}
     <p>No visible posts.</p>
 {% endfor %}
 
-{% if user.is_authenticated and user.author.id == author.id %}
-    <p><a href="{% url 'edit_profile' author.id %}">Edit Profile</a></p>
-{% endif %}
 </body>
-
 </html>
