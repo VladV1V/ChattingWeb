@@ -41,12 +41,11 @@ def profile_view(request, author_id):
     all_entries = Entry.objects.filter(author=author , is_deleted=False).order_by('-published_at')
 
     
-    #If the viewer is not the author, admin or staff, or mutual friend, then hide FRIENDS posts from the profile 
+    #If the viewer is not the author or a mutual friend, then hide FRIENDS posts from the profile 
     if not (
         request.user.is_authenticated
         and (
-            getattr(request.user, "is_staff", False)
-            or (hasattr(request.user, "author") and request.user.author.id == author.id)
+            (hasattr(request.user, "author") and request.user.author.id == author.id)
             or (hasattr(request.user, "author") and follow_svc.is_friend(author, request.user.author))
         )
     ):
