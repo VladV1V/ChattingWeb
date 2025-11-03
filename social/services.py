@@ -128,6 +128,23 @@ def add_like(*, request, me_author, entry_fqid) -> bool:
         object=entry_fqid,
     )
     return True
+@transaction.atomic
+def add_comment_like(*, request, me_author, comment_fqid) -> bool:
+    """
+    Idempotently create a Like for comment_fqid by me_author.
+    Returns True if newly created, False if it already existed.
+    """
+    if Like.objects.filter(author=me_author, object=comment_fqid).exists():
+        return False
+    like_id = _fq(origin=_origin(request), path=f"likes/{uuid4()}")
+    Like.objects.create(
+        id=like_id,
+        author=me_author,
+        author_fqid=me_author.url,
+        published=timezone.now(),
+        object=comment_fqid,
+    )
+    return True
 
 # Comment
 

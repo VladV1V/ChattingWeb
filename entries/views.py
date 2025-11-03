@@ -108,6 +108,28 @@ def entry_detail(request, author_id, entry_id):
 
     for c in comments_qs:
         c.display_name = resolve_display_name(getattr(c, "author_fqid", None))
+        # Attach like count for each comment
+        try:
+            c.likes_count = Like.objects.filter(object=c.id).count()
+        except Exception:
+            c.likes_count = 0
+    
+    # Determine comment-like permissions and flags per comment
+    me = None
+    if request.user.is_authenticated:
+        try:
+            me = svc.get_author_for_user(request.user)
+        except Exception:
+            me = None
+    for c in comments_qs:
+        c.user_can_like_comment = bool(me) and getattr(c, "author_id", None) != getattr(me, "id", None)
+        if c.user_can_like_comment:
+            try:
+                c.user_already_liked = Like.objects.filter(author=me, object=c.id).exists()
+            except Exception:
+                c.user_already_liked = False
+        else:
+            c.user_already_liked = False
     # ---- END ADD ----
 
     user_can_like = svc.can_like_entry(request.user, entry)
@@ -116,8 +138,8 @@ def entry_detail(request, author_id, entry_id):
     user_already_liked = False
     if request.user.is_authenticated and user_can_like:
         try:
-            me = svc.get_author_for_user(request.user)
-            user_already_liked = Like.objects.filter(author=me, object=entry_fqid).exists()
+            me_for_entry = svc.get_author_for_user(request.user)
+            user_already_liked = Like.objects.filter(author=me_for_entry, object=entry_fqid).exists()
         except Exception:
             user_already_liked = False
 

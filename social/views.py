@@ -262,6 +262,48 @@ def list_comment_likes(request, comment_fqid):
         ]
     })
 
+
+@require_POST
+@login_required
+def create_comment_like(request, comment_fqid):
+    # Optional: ensure the comment exists locally
+    comment = get_object_or_404(Comment, id=comment_fqid)
+
+    me_author = svc.get_author_for_user(request.user)
+    # Prevent liking own comment
+    if comment.author_id == me_author.id:
+        if request.headers.get("x-requested-with") == "XMLHttpRequest":
+            return HttpResponseForbidden("Cannot like your own comment.")
+        messages.error(request, "You cannot like your own comment.")
+        next_url = request.POST.get("next") or request.GET.get("next") or request.META.get("HTTP_REFERER")
+        if next_url and url_has_allowed_host_and_scheme(next_url, allowed_hosts={request.get_host()}):
+            return redirect(next_url)
+        return redirect("home")
+
+    created = svc.add_comment_like(request=request, me_author=me_author, comment_fqid=comment_fqid)
+
+    if request.headers.get("x-requested-with") == "XMLHttpRequest":
+        return JsonResponse({"ok": True, "created": created}, status=201 if created else 200)
+
+    messages.success(request, "Liked." if created else "You already liked this.")
+
+    # Redirect back safely to the entry detail for the comment's entry
+    next_url = request.POST.get("next") or request.GET.get("next") or request.META.get("HTTP_REFERER")
+    if next_url and url_has_allowed_host_and_scheme(next_url, allowed_hosts={request.get_host()}):
+        return redirect(next_url)
+
+    # Fallback: parse author/entry uuids from comment.entry FQID to use entry detail route
+    try:
+        from urllib.parse import urlparse
+        path = urlparse(str(comment.entry)).path.rstrip('/')
+        parts = path.split('/')
+        # Expect .../authors/<author_uuid>/entries/<entry_uuid>
+        author_uuid = parts[parts.index('authors') + 1]
+        entry_uuid = parts[parts.index('entries') + 1]
+        return _safe_back_to_entry(request, author_uuid, entry_uuid)
+    except Exception:
+        return redirect("home")
+
 # Inbox stub (federation)
 
 def author_inbox(request, author_serial):

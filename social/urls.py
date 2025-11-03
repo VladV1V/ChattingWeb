@@ -29,6 +29,8 @@ urlpatterns = [
     # TODO: test this
     # LIKES on comments (path for fqid, which is a URL)
     path("comments/<path:comment_fqid>/likes", views.list_comment_likes, name="comment-likes"),
+    # POST: Create a like on a comment (local)
+    path("comments/<path:comment_fqid>/likes/create", views.create_comment_like, name="create_comment_like"),
 
     # Follow & Friending APIs
     path('authors/<uuid:author_id>/follow/<uuid:target_id>/', views.follow_request, name='follow-request'),
