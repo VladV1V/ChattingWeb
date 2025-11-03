@@ -73,6 +73,7 @@ def approve_follow(request, author_id, request_id):
 
     #In-case we want to change it back to : return JsonResponse({"message": "Follow request approved."})
     
+    #The following code is revised with ChatGPT5, "how do I redirect back to author's profile page after approving a follow request while returning JSON?", Accessed 2-11-2025
     #the code below always returns JSON but also triggers redirect back to author's profile page
     response = JsonResponse({
         "message": "Follow request approved.",

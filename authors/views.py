@@ -40,7 +40,7 @@ def profile_view(request, author_id):
     # Get all entries by this author (including deleted ones)
     all_entries = Entry.objects.filter(author=author , is_deleted=False).order_by('-published_at')
 
-    
+    #The following is revised from ChatGPT5, "how do I ensure this code hides FRIENDS posts from non-mutual followers and non-authors on the author profile?", Accessed 2-11-2025
     #If the viewer is not the author or a mutual friend, then hide FRIENDS posts from the profile 
     if not (
         request.user.is_authenticated

@@ -24,11 +24,14 @@ def get_entry(author_serial, entry_serial):
     author = get_object_or_404(Author, id=author_serial)
     return get_object_or_404(Entry, id=entry_serial, author=author)
 
+
+
 def can_view_entry(user, entry):
     if getattr(entry, "is_deleted", False) or entry.visibility == "DELETED":
         return user.is_authenticated and (user.is_staff or user == entry.author.user)
     if entry.visibility in ("PUBLIC", "UNLISTED"):
         return True
+    #This code was revised using ChatGPT5, "how do I ensure the entry is visible to mutual followers and the author only?",Accessed 2-11-2025
     #The entry is visible to only the author or mutual followers:
     if entry.visibility == "FRIENDS":
         if not user.is_authenticated:
