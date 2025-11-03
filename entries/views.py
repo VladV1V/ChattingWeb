@@ -15,6 +15,8 @@ from django.http import Http404
 from django.shortcuts import render, get_object_or_404
 from django.urls import reverse
 
+from django.db.models import Count
+
 from authors.models import Author
 from entries.models import Entry
 from social import services as svc
@@ -78,71 +80,64 @@ def entry_detail(request, author_id, entry_id):
     author = get_object_or_404(Author, id=author_id)
     entry = get_object_or_404(Entry, id=entry_id, author=author)
 
+    # visibility gate
     if not svc.can_view_entry(request.user, entry):
         raise Http404("Entry not found.")
 
+    # FQIDs / sharing
     entry_fqid = request.build_absolute_uri(entry.get_absolute_url())
     share_url = entry_fqid
-    can_share = (entry.visibility in {PUBLIC, UNLISTED}) and (not entry.is_deleted)
+    can_share = (getattr(entry, "visibility", None) in {"PUBLIC", "UNLISTED"}) and (
+        not getattr(entry, "is_deleted", False)
+    )
 
+    # data
     likes_qs = Like.objects.filter(object=entry_fqid).order_by("published")
     comments_qs = Comment.objects.filter(entry=entry_fqid).order_by("published")
 
-    # ---- ADD THIS ---- Used cursor here (Help resolve issues with likes and comments).
-    def resolve_display_name(fqid_or_id):
-        """Try to map Like.author_fqid or Comment.author_fqid -> Author.display_name"""
-        try:
-            # extract the last segment after /authors/
-            from urllib.parse import urlparse
-            path = urlparse(str(fqid_or_id)).path
-            author_uuid = path.rstrip('/').split('/')[-1]
-            author_obj = Author.objects.filter(id=author_uuid).first()
-            if author_obj:
-                return author_obj.display_name
-        except Exception:
-            pass
-        return str(fqid_or_id)
-
-    for like in likes_qs:
-        like.display_name = resolve_display_name(getattr(like, "author_fqid", None) or getattr(like, "author", None))
-
-    for c in comments_qs:
-        c.display_name = resolve_display_name(getattr(c, "author_fqid", None))
-        # Attach like count for each comment
-        try:
-            c.likes_count = Like.objects.filter(object=c.id).count()
-        except Exception:
-            c.likes_count = 0
-    
-    # Determine comment-like permissions and flags per comment
-    me = None
-    if request.user.is_authenticated:
-        try:
-            me = svc.get_author_for_user(request.user)
-        except Exception:
-            me = None
-    for c in comments_qs:
-        c.user_can_like_comment = bool(me) and getattr(c, "author_id", None) != getattr(me, "id", None)
-        if c.user_can_like_comment:
-            try:
-                c.user_already_liked = Like.objects.filter(author=me, object=c.id).exists()
-            except Exception:
-                c.user_already_liked = False
-        else:
-            c.user_already_liked = False
-    # ---- END ADD ----
-
+    # permissions
     user_can_like = svc.can_like_entry(request.user, entry)
     user_can_comment = svc.can_comment_on(request.user, entry)
 
+    # entry-level "already liked"
     user_already_liked = False
+    me_author = None
     if request.user.is_authenticated and user_can_like:
         try:
-            me_for_entry = svc.get_author_for_user(request.user)
-            user_already_liked = Like.objects.filter(author=me_for_entry, object=entry_fqid).exists()
+            me_author = svc.get_author_for_user(request.user)
+            user_already_liked = Like.objects.filter(
+                author=me_author, object=entry_fqid
+            ).exists()
         except Exception:
             user_already_liked = False
 
+    # --- comment like counts + per-comment "already liked" ---
+    comment_like_counts = {}
+    comments_already_liked = set()
+    comment_ids = list(comments_qs.values_list("id", flat=True))
+
+    if comment_ids:
+        # counts
+        for row in (
+            Like.objects.filter(object__in=comment_ids)
+            .values("object")
+            .annotate(cnt=Count("id"))
+        ):
+            comment_like_counts[row["object"]] = row["cnt"]
+
+        # which ones this user already liked
+        if me_author:
+            comments_already_liked = set(
+                Like.objects.filter(author=me_author, object__in=comment_ids).values_list(
+                    "object", flat=True
+                )
+            )
+
+    # attach counts to each comment for template simplicity
+    for c in comments_qs:
+        c.likes_count = comment_like_counts.get(c.id, 0)
+
+    # URLs
     like_create_url = reverse(
         "social:create_entry_like",
         kwargs={"author_serial": str(author.id), "entry_serial": str(entry.id)},
@@ -164,13 +159,14 @@ def entry_detail(request, author_id, entry_id):
             "user_can_like": user_can_like,
             "user_can_comment": user_can_comment,
             "user_already_liked": user_already_liked,
+            "comments_already_liked": comments_already_liked,  # <- used to disable per-comment button
             "like_create_url": like_create_url,
             "comment_create_url": comment_create_url,
             "share_url": share_url,
             "can_share": can_share,
+            "current_path": request.get_full_path(),  # for PRG "next"
         },
     )
-
 
 @login_required
 def entry_edit(request, author_id, entry_id):

@@ -45,7 +45,7 @@ def can_comment_on(user, entry):
         if not user.is_authenticated:
             return False
         me = get_author_for_user(user)
-        return is_friend(entry.author, me)
+        return user == entry.author.user or is_friend(entry.author, me)
     return False
 
 def can_like_entry(user, entry):
@@ -57,7 +57,7 @@ def can_like_entry(user, entry):
         if not user.is_authenticated:
             return False
         me = get_author_for_user(user)
-        return is_friend(entry.author, me)
+        return user == entry.author.user or is_friend(entry.author, me)
     return False
 
 
@@ -112,12 +112,11 @@ def is_friend(a, b):
 # Like
 
 @transaction.atomic
-def add_like(*, request, me_author, entry_fqid) -> bool:
+def add_like(*, request, me_author, object_fqid) -> bool:
     """
-    Idempotently create a Like for entry_fqid by me_author.
-    Returns True if newly created, False if it already existed.
+    Idempotently create a Like for object_fqid (entry or comment) by me_author.
     """
-    if Like.objects.filter(author=me_author, object=entry_fqid).exists():
+    if Like.objects.filter(author=me_author, object=object_fqid).exists():
         return False
     like_id = _fq(origin=_origin(request), path=f"likes/{uuid4()}")
     Like.objects.create(
@@ -125,9 +124,11 @@ def add_like(*, request, me_author, entry_fqid) -> bool:
         author=me_author,
         author_fqid=me_author.url,
         published=timezone.now(),
-        object=entry_fqid,
+        object=object_fqid,
     )
     return True
+
+    
 @transaction.atomic
 def add_comment_like(*, request, me_author, comment_fqid) -> bool:
     """
