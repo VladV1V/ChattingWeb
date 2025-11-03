@@ -1,20 +1,5 @@
 {% extends "social/navbar.html" %}
 {% block content %}
-<h1>Authors on This Node</h1>
-<ul>
-  {% for author in page_obj %}
-    <li>
-      <a href="{% url 'authors:author_profile' author.id %}">
-        {{ author.display_name }}
-      </a>
-      {% if author.github %}
-        | <a href="{{ author.github }}">GitHub</a>
-      {% endif %}
-    </li>
-  {% empty %}
-    <li>No authors yet.</li>
-  {% endfor %}
-</ul>
 <html lang="en">
 <head>
   <meta charset="UTF-8">

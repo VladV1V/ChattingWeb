@@ -99,12 +99,11 @@
     </div>
 
     <div class="action-buttons">
-            {% if user.is_authenticated %}
-            <a href="{% url 'entries:stream' %}" class="btn">Your Stream</a>
-            {% if user.author.id == author.id %}
-                <a href="{% url 'authors:edit_profile' author.id %}" class="btn">Edit Profile</a>
-                <a href="{% url 'social:follow-requests-list' author.id %}" class="btn">Follow Requests{% if pending_requests_count %} ({{ pending_requests_count }}){% endif %}</a>
-            {% endif %}
+        {% if user.is_authenticated and user.author.id == author.id %}
+            <a href="{% url 'authors:edit_profile' author.id %}" class="btn">Edit Profile</a>
+            <a href="{% url 'social:follow-requests-list' author.id %}" class="btn">
+                Follow Requests{% if pending_requests_count %} ({{ pending_requests_count }}){% endif %}
+            </a>
         {% endif %}
     </div>
 </div>
