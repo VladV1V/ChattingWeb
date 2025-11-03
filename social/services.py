@@ -29,11 +29,15 @@ def can_view_entry(user, entry):
         return user.is_authenticated and (user.is_staff or user == entry.author.user)
     if entry.visibility in ("PUBLIC", "UNLISTED"):
         return True
+    #The entry is visible to only the author or mutual followers:
     if entry.visibility == "FRIENDS":
         if not user.is_authenticated:
             return False
-        me = get_author_for_user(user)
-        return user.is_staff or user == entry.author.user or is_friend(entry.author, me)
+        #404 error is avoided if the viewer has no 'author' attribute 
+        me = getattr(user, "author", None)
+        if me is None:
+            return getattr(user, "is_staff", False) or user == entry.author.user
+        return getattr(user, "is_staff", False) or user == entry.author.user or is_friend(entry.author, me)
     return False
 
 def can_comment_on(user, entry):

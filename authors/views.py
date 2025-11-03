@@ -40,6 +40,19 @@ def profile_view(request, author_id):
     # Get all entries by this author (including deleted ones)
     all_entries = Entry.objects.filter(author=author , is_deleted=False).order_by('-published_at')
 
+    
+    #If the viewer is not the author, admin or staff, or mutual friend, then hide FRIENDS posts from the profile 
+    if not (
+        request.user.is_authenticated
+        and (
+            getattr(request.user, "is_staff", False)
+            or (hasattr(request.user, "author") and request.user.author.id == author.id)
+            or (hasattr(request.user, "author") and follow_svc.is_friend(author, request.user.author))
+        )
+    ):
+        all_entries = all_entries.exclude(visibility="FRIENDS")
+    
+    
     # Filter only those the current user is allowed to see
     visible_posts = [
         entry for entry in all_entries
