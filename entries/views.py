@@ -60,7 +60,8 @@ def entry_create(request, author_id):
         if form.is_valid():
             entry: Entry = form.save(commit=False)
             entry.author = author
-            entry.content_type = DEFAULT_CONTENT_TYPE
+            markdown = request.POST.get("markdown")
+            entry.content_type = "text/markdown" if markdown else "text/plain"
             if entry.visibility == DELETED:
                 entry.is_deleted = True
             else:
@@ -164,6 +165,8 @@ def entry_edit(request, author_id, entry_id):
         form = EntryForm(request.POST, request.FILES, instance=entry)
         if form.is_valid():
             entry = form.save(commit=False)
+            markdown = request.POST.get("markdown")
+            entry.content_type = "text/markdown" if markdown else "text/plain"
             if entry.visibility == DELETED:
                 entry.is_deleted = True
             else:
@@ -232,7 +235,8 @@ def create_entry(request, author_id):
         if form.is_valid():
             entry = form.save(commit=False)
             entry.author = author
-            entry.save()
+            markdown = request.POST.get("markdown")
+            entry.content_type = "text/markdown" if markdown else "text/plain"
             return redirect('author_profile', author_id=author.id)
     else:
         form = EntryForm()
