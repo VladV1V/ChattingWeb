@@ -5,20 +5,20 @@ from django.db import models
 
 class Author(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
-    user = models.OneToOneField(User, on_delete=models.CASCADE)
+    user = models.OneToOneField(User, on_delete=models.CASCADE, null=True, blank=True)  # ADD null=True, blank=True
     host = models.URLField(default="http://localhost:8001/")
     url = models.URLField(unique=True, blank=True)
     display_name = models.CharField(max_length=100)
     github = models.URLField(blank=True, null=True)
     profile_image = models.URLField(blank=True, null=True)
     bio = models.TextField(blank=True)
-    is_approved = models.BooleanField(default=False)  
+    is_approved = models.BooleanField(default=False)
 
     def save(self, *args, **kwargs):
         if not self.url:
             self.url = f"{self.host.rstrip('/')}/authors/{self.id}"
         if not self.display_name:
-            self.display_name = self.user.username
+            self.display_name = self.user.username if self.user else 'Unknown'
         super().save(*args, **kwargs)
 
 class RemoteNode(models.Model):

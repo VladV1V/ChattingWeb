@@ -6,6 +6,7 @@ from django.http import Http404, HttpResponseForbidden, HttpResponseRedirect
 from django.shortcuts import get_object_or_404, render
 from django.urls import reverse
 from authors.models import Author
+from authors.utils import build_entry_object, send_to_remote_inbox
 from .constants import PUBLIC, DELETED, DEFAULT_CONTENT_TYPE, UNLISTED, FRIENDS
 from .forms import EntryForm
 from .models import Entry
@@ -69,6 +70,9 @@ def entry_create(request, author_id):
             else:
                 entry.is_deleted = False
             entry.save()
+
+            push_entry_to_followers(entry) # TODO: Doesnt work
+
             return HttpResponseRedirect(entry.get_absolute_url())
     else:
         form = EntryForm()
@@ -190,6 +194,9 @@ def entry_edit(request, author_id, entry_id):
             else:
                 entry.is_deleted = False
             entry.save()
+
+            push_entry_to_followers(entry) # TODO: Doesnt work
+
             return HttpResponseRedirect(entry.get_absolute_url())
     else:
         form = EntryForm(instance=entry)
@@ -213,6 +220,9 @@ def entry_delete(request, author_id, entry_id):
         entry.is_deleted = True
         entry.visibility = DELETED
         entry.save()
+
+        push_entry_to_followers(entry)  # Will send with DELETED visibility TODO: Doesnt work
+
         return HttpResponseRedirect("/")
 
     return render(request, "entries/delete.html", {"author": author, "entry": entry})
@@ -259,4 +269,42 @@ def create_entry(request, author_id):
     else:
         form = EntryForm()
 
-    return render(request, 'entries/create_entry.html', {'form': form, 'author': author})
+    return render(request, 'entries/create.html', {'form': form, 'author': author})
+
+
+#  Send entry to all followers' inboxes based on visibility TODO: Doesn't work
+def push_entry_to_followers(entry):
+    from entries.constants import PUBLIC, UNLISTED, FRIENDS
+
+    if entry.visibility == PUBLIC or entry.visibility == UNLISTED:
+        followers = Follow.objects.filter(
+            to_author=entry.author,
+            status='approved'
+        ).select_related('from_author')
+    elif entry.visibility == FRIENDS:
+        followers_of_author = Follow.objects.filter(
+            to_author=entry.author,
+            status='approved'
+        ).values_list('from_author_id', flat=True)
+
+        author_follows = Follow.objects.filter(
+            from_author=entry.author,
+            status='approved'
+        ).values_list('to_author_id', flat=True)
+
+        mutual_ids = set(followers_of_author) & set(author_follows)
+
+        followers = Follow.objects.filter(
+            to_author=entry.author,
+            from_author_id__in=mutual_ids,
+            status='approved'
+        ).select_related('from_author')
+    else:
+        return
+
+    entry_object = build_entry_object(entry)
+
+    for follow in followers:
+        follower = follow.from_author
+        inbox_url = f"{follower.url}/inbox"
+        send_to_remote_inbox(inbox_url, entry_object)

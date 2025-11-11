@@ -27,7 +27,7 @@ SECRET_KEY = 'django-insecure-_z%1!etiji&^g16rfm1vw&=inddp=+b+rp-m6%g#8xwkggxl+f
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = True
 
-ALLOWED_HOSTS = ["project.neatify.top"]
+ALLOWED_HOSTS = ["project.neatify.top", "project1.neatify.top"]
 
 CSRF_TRUSTED_ORIGINS = [
     "https://project.neatify.top",
@@ -40,6 +40,7 @@ if DEBUG:
         "http://localhost:8000",
         "http://127.0.0.1:8001",
         "http://localhost:8001",
+        "https://project1.neatify.top"
     ]
 
 # Application definition

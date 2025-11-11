@@ -17,7 +17,7 @@ Including another URLconf
 from django.contrib import admin
 from django.urls import path, include
 from social.views import home
-from authors import views as author_views
+from authors import views as author_views, api_views
 from django.contrib.auth import views as auth_views
 from django.conf import settings
 from django.conf.urls.static import static
@@ -63,6 +63,8 @@ urlpatterns = [
 
     path("accounts/", include("django.contrib.auth.urls")),
     path("api/ping/", ping, name="api-ping"),
+    path('api/authors/<uuid:author_id>', api_views.author_api_detail, name='api-author-detail'),
+    path('api/authors/<uuid:author_id>/inbox', api_views.inbox_view, name='api-author-inbox'),
     path("api/authors/<uuid:author_serial>/entries/<uuid:entry_serial>/comments/create", api_create_entry_comment, name="api-create-entry-comment"),
     path("api/authors/<uuid:author_serial>/entries/<uuid:entry_serial>/comments", api_list_entry_comments, name="api-list-entry-comments"),
     path("api/authors/<uuid:author_serial>/entries/<uuid:entry_serial>/likes", api_list_entry_likes, name="api-list-entry-likes"),

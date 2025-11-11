@@ -16,6 +16,11 @@
             <img src="{{ author.profile_image }}" alt="Avatar">
             <div>
                 <h1>{{ author.display_name }}</h1>
+                
+                {% if not author.user %}
+                    <p style="color: #888; font-size: 0.9em;">Remote Author from {{ author.host }}</p>
+                {% endif %}
+                
                 {% if author.github %}
                     <p>GitHub: <a href="{{ author.github }}">{{ author.github }}</a></p>
                 {% endif %}

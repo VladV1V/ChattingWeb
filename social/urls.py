@@ -1,4 +1,6 @@
 from django.urls import path, re_path
+
+from authors import api_views
 from . import views
 
 app_name = "social"
@@ -45,4 +47,7 @@ urlpatterns = [
 
     # Toggle api for toggling follow button
     path("authors/<uuid:target_id>/follow_toggle/", views.follow_toggle, name="follow_toggle"),
+    path('api/authors/<uuid:author_id>', api_views.author_api_detail, name='api-author-detail'),
+    path('api/authors/<uuid:author_id>/inbox', api_views.inbox_view, name='api-author-inbox'),
+
 ]
