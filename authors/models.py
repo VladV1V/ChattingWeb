@@ -20,3 +20,10 @@ class Author(models.Model):
         if not self.display_name:
             self.display_name = self.user.username
         super().save(*args, **kwargs)
+
+class RemoteNode(models.Model):
+    url = models.URLField(unique=True)
+    username = models.CharField(max_length=100)
+    password = models.CharField(max_length=100)
+    is_active = models.BooleanField(default=True)
+    display_name = models.CharField(max_length=200)

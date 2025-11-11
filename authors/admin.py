@@ -3,7 +3,8 @@ We used cursor to generate code to fix admin approval.
 """
 
 from django.contrib import admin
-from .models import Author
+from .models import Author, RemoteNode
+
 
 @admin.register(Author)
 class AuthorAdmin(admin.ModelAdmin):
@@ -21,3 +22,10 @@ class AuthorAdmin(admin.ModelAdmin):
     def unapprove_authors(self, request, queryset):
         queryset.update(is_approved=False)
     unapprove_authors.short_description = "Unapprove selected authors"
+
+@admin.register(RemoteNode)
+class RemoteNodeAdmin(admin.ModelAdmin):
+    list_display = ('display_name', 'url', 'username', 'is_active')
+    list_filter = ('is_active',)
+    list_editable = ('is_active',)
+    search_fields = ('display_name', 'url')
