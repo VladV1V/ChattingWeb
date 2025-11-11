@@ -1,137 +1,72 @@
 {% extends "social/navbar.html" %}
 {% block content %}
-<html>
+    {% load static %}
+    
+    <html>
 
-<head>
-    <title>{{ author.display_name }} - Profile</title>
-    <style>
-        body {
-            font-family: sans-serif;
-            max-width: 800px;
-            margin: 0 auto;
-            padding: 20px;
-        }
+    <head>
+        <title>{{ author.display_name }} - Profile</title>
+        <link rel="stylesheet" href="{% static 'social/css/profile.css' %}">
+    </head>
 
-        img {
-            border-radius: 50%;
-            width: 100px;
-            height: 100px;
-            object-fit: cover;
-        }
+    <body>
 
-        .header {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            margin-bottom: 30px;
-        }
+    <div class="header">
+        <div class="header-left">
+            <img src="{{ author.profile_image }}" alt="Avatar">
+            <div>
+                <h1>{{ author.display_name }}</h1>
+                {% if author.github %}
+                    <p>GitHub: <a href="{{ author.github }}">{{ author.github }}</a></p>
+                {% endif %}
+                <p>{{ author.bio|default:"No bio provided." }}</p>
 
-        .header-left {
-            display: flex;
-            align-items: center;
-            gap: 20px;
-        }
+                {% if user.is_authenticated and user.author.id != author.id %}
+                    <form method="post" action="{% url 'social:follow_toggle' author.id %}">
+                        {% csrf_token %}
+                        <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                        <button type="submit">
+                            {% if is_following %}Unfollow{% else %}Follow{% endif %}
+                        </button>
+                    </form>
+                {% endif %}
+            </div>
+        </div>
 
-        .post {
-            border-bottom: 1px solid #eee;
-            padding: 15px 0;
-        }
-
-        .post:last-child {
-            border-bottom: none;
-        }
-
-        .btn {
-            display: inline-block;
-            padding: 8px 12px;
-            border-radius: 6px;
-            background: #2563eb;
-            color: white;
-            text-decoration: none;
-            font-weight: 600;
-            margin-left: 8px;
-        }
-
-        .btn:hover {
-            background: #1d4ed8;
-        }
-
-        .action-buttons {
-            display: flex;
-            align-items: center;
-        }
-
-        .profile-header {
-            margin-bottom: 10px;
-            margin-left: 0;
-            padding-left: 0;
-        }
-
-        h2, p, div, a {
-            margin-left: 0;
-            padding-left: 0;
-        }
-    </style>
-</head>
-
-<body>
-
-<div class="header">
-    <div class="header-left">
-        <img src="{{ author.profile_image }}" alt="Avatar">
-        <div>
-            <h1>{{ author.display_name }}</h1>
-            {% if author.github %}
-                <p>GitHub: <a href="{{ author.github }}">{{ author.github }}</a></p>
-            {% endif %}
-            <p>{{ author.bio|default:"No bio provided." }}</p>
-
-            {% if user.is_authenticated and user.author.id != author.id %}
-                <form method="post" action="{% url 'social:follow_toggle' author.id %}">
-                    {% csrf_token %}
-                    <input type="hidden" name="next" value="{{ request.get_full_path }}">
-                    <button type="submit">
-                        {% if is_following %}Unfollow{% else %}Follow{% endif %}
-                    </button>
-                </form>
+        <div class="action-buttons">
+            {% if user.is_authenticated and user.author.id == author.id %}
+                <a href="{% url 'authors:edit_profile' author.id %}" class="btn">Edit Profile</a>
+                <a href="{% url 'social:follow-requests-list' author.id %}" class="btn">
+                    Follow Requests{% if pending_requests_count %} ({{ pending_requests_count }}){% endif %}
+                </a>
             {% endif %}
         </div>
     </div>
 
-    <div class="action-buttons">
+    <h2>Public Posts</h2>
+
+    <div class="profile-header" style="margin-left: 0; padding-left: 0;">
         {% if user.is_authenticated and user.author.id == author.id %}
-            <a href="{% url 'authors:edit_profile' author.id %}" class="btn">Edit Profile</a>
-            <a href="{% url 'social:follow-requests-list' author.id %}" class="btn">
-                Follow Requests{% if pending_requests_count %} ({{ pending_requests_count }}){% endif %}
+            <a href="{% url 'entries:create_entry' author_id=author.id %}" class="btn" style="margin-left: 0;">
+                Create New Entry
             </a>
         {% endif %}
     </div>
-</div>
 
-<h2>Public Posts</h2>
+    {% for post in posts %}
+        <div class="post">
+            <h3>
+                <a href="{% url 'entries:detail' author_id=author.id entry_id=post.id %}">
+                    {{ post.title|default:"Untitled" }}
+                </a>
+            </h3>
+            <p>{{ post.content|truncatewords:30 }}</p>
+            <small>Published: {{ post.published_at|date:"M d, Y" }}</small>
+        </div>
+        {% empty %}
+        <p>No visible posts.</p>
+    {% endfor %}
+    </body>
 
-<div class="profile-header" style="margin-left: 0; padding-left: 0;">
-    {% if user.is_authenticated and user.author.id == author.id %}
-        <a href="{% url 'entries:create_entry' author_id=author.id %}" class="btn" style="margin-left: 0;">
-            Create New Entry
-        </a>
-    {% endif %}
-</div>
-
-{% for post in posts %}
-    <div class="post">
-        <h3>
-            <a href="{% url 'entries:detail' author_id=author.id entry_id=post.id %}">
-                {{ post.title|default:"Untitled" }}
-            </a>
-        </h3>
-        <p>{{ post.content|truncatewords:30 }}</p>
-        <small>Published: {{ post.published_at|date:"M d, Y" }}</small>
-    </div>
-{% empty %}
-    <p>No visible posts.</p>
-{% endfor %}
-</body>
-
-</html>
+    </html>
 {% endblock %}
