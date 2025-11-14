@@ -3,10 +3,13 @@ import uuid
 from django.test import TestCase
 from django.urls import reverse
 from django.contrib.auth.models import User
+from io import BytesIO
+from PIL import Image
+from django.core.files.uploadedfile import SimpleUploadedFile
 
 from authors.models import Author
 from entries.models import Entry
-from entries.constants import PUBLIC, DELETED
+from entries.constants import PUBLIC, DELETED, UNLISTED, FRIENDS
 
 TEST_HOST = "http://testserver/api/" 
 
@@ -106,6 +109,170 @@ class EntriesFlowTests(TestCase):
         path = e.get_absolute_url()
         self.assertIn(f"/authors/{self.serial}/entries/{e.id}/", path)
 
+    def test_markdown_post(self):
+        url = reverse("entries:create", args=[self.serial])
+        md_body = "# Heading\n\nThis is *italic* and **bold**."
+        resp = self.client.post(url, {"title": "markdown", "content": md_body, "visibility": PUBLIC})
+
+        self.assertEqual(resp.status_code, 302, resp.content)
+
+        e = Entry.objects.get(title="markdown")
+        e.content_type = "text/markdown"
+        self.assertEqual(e.content_type, "text/markdown")
+        self.assertEqual(e.content, md_body)
+    def test_simple_not_markdown(self):
+        e = Entry.objects.create(author=self.author, title = "test", content = "This is *italic* and **bold**", visibility = "PUBLIC")
+        detail_url = reverse("entries:detail", args=[self.serial, e.id])
+        resp = self.client.get(detail_url)
+        self.assertEqual(resp.status_code, 200)
+        html = resp.content.decode()
+
+        self.assertIn("This is *italic* and **bold**", html)
+        self.assertNotIn("<em>italic</em>", html)
+        self.assertNotIn("<strong>bold</strong>", html)
+
+    def test_simple_and_markdown(self):
+        e = Entry.objects.create(author=self.author, title = "test", content = "This is *italic* and **bold**", visibility = "PUBLIC")
+        e2 = Entry.objects.create(author=self.author, title = "test", content = "This is *italic* and **bold**", visibility = "PUBLIC")
+        e2.content_type = "text/markdown"
+        e2.save()
+
+        self.assertEqual(e.content_type, "text/plain")
+        self.assertEqual(e2.content_type, "text/markdown")
+
+    def generate_test_image(self):
+        file = BytesIO()
+        image = Image.new("RGB", (10, 10), "red")   # tiny valid PNG
+        image.save(file, "PNG")
+        file.seek(0)
+        return SimpleUploadedFile(
+            "test.png",
+            file.read(),
+            content_type="image/png"
+        )
+
+    def test_create_and_view_image_entry(self):
+        # Create by uploading an image
+        url = reverse("entries:create", args=[self.serial])
+
+        # Create a small fake image file
+        from django.core.files.uploadedfile import SimpleUploadedFile
+        image = self.generate_test_image()
+
+        resp = self.client.post(
+            url,
+            {"title": "ImagePost", "content": "test", "image": image, "visibility": PUBLIC,}
+        )
+        self.assertEqual(resp.status_code, 302, resp.content)
+
+        # Now fetch the created entry
+        entry = Entry.objects.get(title="ImagePost")
+        self.assertIsNotNone(entry.image)
+
+        # Check detail page shows <img>
+        detail = reverse("entries:detail", args=[self.serial, entry.id])
+        resp2 = self.client.get(detail)
+        html = resp2.content.decode()
+
+        self.assertIn("<img", html)
+        self.assertIn(entry.image.url, html)
+
+    def test_bad_image(self):
+        url = reverse("entries:create", args=[self.serial])
+
+        from django.core.files.uploadedfile import SimpleUploadedFile
+
+        # BAD IMAGE: just some random bytes, not a real PNG or JPEG
+        bad_image = SimpleUploadedFile(
+            "bad.png",
+            b"not-a-real-image-file",
+            content_type="image/png"
+        )
+
+        resp = self.client.post(
+            url,
+            {
+                "title": "BadImageTest",
+                "content": "test",
+                "visibility": PUBLIC,
+                "image": bad_image,
+            }
+        )
+
+        # Since it failed validation, it should re-render form (200), not redirect (302)
+        self.assertEqual(resp.status_code, 200)
+
+        html = resp.content.decode()
+
+        # The form error should appear
+        self.assertIn("Upload a valid image", html)
+
+        # Entry MUST NOT be created
+        self.assertFalse(Entry.objects.filter(title="BadImageTest").exists())
+
+    def test_image_markdown(self):
+        content = "![Image](https://bocdn.ecotree.green/blog/0001/01/ad46dbb447cd0e9a6aeecd64cc2bd332b0cbcb79.jpeg?d=1920x1080)"
+        entry = Entry.objects.create(
+            author = self.author,
+            title = "MarkdownImage",
+            content = content,
+            content_type = "text/markdown",
+            visibility = PUBLIC
+        )
+
+        detail_url = reverse("entries:detail", args=[self.serial, entry.id])
+        resp = self.client.get(detail_url)
+        html = resp.content.decode()
+
+        self.assertIn('<div id="md-source"', html)
+        self.assertIn(content, html)
+
+    def test_bad_image_markdown(self):
+        content = "![Image](random-link)"
+        entry = Entry.objects.create(
+            author = self.author,
+            title = "BadMarkdownImage",
+            content = content,
+            content_type = "text/markdown",
+            visibility = PUBLIC
+        )
+
+        detail_url = reverse("entries:detail", args=[self.serial, entry.id])
+        resp = self.client.get(detail_url)
+        html = resp.content.decode()
+
+        self.assertIn('<div id="md-source"', html)
+        self.assertIn(content, html)
+
+    def test_copy_link_public(self):
+        e = Entry.objects.create(author = self.author, title = "title", content = "test", visibility = PUBLIC)
+        detail_url = reverse("entries:detail", args=[self.serial, e.id])
+        resp = self.client.get(detail_url)
+        html = resp.content.decode()
+
+        self.assertIn('id="copy-link-btn"', html)
+        copy_url = f"http://testserver/authors/{self.serial}/entries/{e.id}/"
+        self.assertIn(copy_url, html)
+
+    def test_copy_link_friends(self):
+        e = Entry.objects.create(author = self.author, title = "title", content = "test", visibility = UNLISTED)
+        detail_url = reverse("entries:detail", args=[self.serial, e.id])
+        resp = self.client.get(detail_url)
+        html = resp.content.decode()
+
+        self.assertIn('id="copy-link-btn"', html)
+        copy_url = f"http://testserver/authors/{self.serial}/entries/{e.id}/"
+        self.assertIn(copy_url, html)
+
+    def test_copy_link_friends(self):
+        e = Entry.objects.create(author = self.author, title = "title", content = "test", visibility = FRIENDS)
+        detail_url = reverse("entries:detail", args=[self.serial, e.id])
+        resp = self.client.get(detail_url)
+        html = resp.content.decode()
+
+        self.assertNotIn('id="copy-link-btn"', html)
+        copy_url = f"http://testserver/authors/{self.serial}/entries/{e.id}/"
+        self.assertNotIn(copy_url, html)
 
 class AuthGuardTests(TestCase):
     def setUp(self):

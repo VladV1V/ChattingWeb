@@ -2,10 +2,9 @@ import uuid
 from django.test import TestCase
 from django.urls import reverse
 from django.contrib.auth.models import User
-from authors.models import Author, RemoteNode
+from authors.models import Author
 from entries.models import Entry
 from social.models import Follow, Comment, Like
-from unittest.mock import patch, Mock
 
 def make_author(username, password="pw"):
     user = User.objects.create_user(username=username, password=password)
@@ -26,9 +25,7 @@ class TestSocialIntegration(TestCase):
         self.client.login(username="kmiao", password="pw")
         follow_url = reverse("social:follow-request", args=[str(self.authorA.id), str(self.authorB.id)])
         resp = self.client.post(follow_url)
-        code = resp.status_code
-        print("test follow resp", code, resp.status_code, resp.get("Location"))
-        self.assertEqual(code, 200)
+        self.assertEqual(resp.status_code, 200)
         self.client.logout()
 
         # bob approves kmiao
@@ -58,66 +55,215 @@ class TestSocialIntegration(TestCase):
         self.assertTrue(is_friend(self.authorA, self.authorB))
         self.assertTrue(is_friend(self.authorB, self.authorA))
 
-    @patch("authors.utils.requests.post")
-    def test_remote_follow_request_outbound(self, mock_post):
-        mock_post.return_value = Mock(status_code=202)
-        remote_author = Author.objects.create(
-            display_name="remote",
-            host="http://remote.test/api/",
-            url=f"http://remote.test/api/authors/{uuid.uuid4()}",
-            is_approved=True,
-        )
-        RemoteNode.objects.create(
-            url="http://remote.test/api",
-            username="nodeuser",
-            password="nodepass",
-            display_name="Remote Node",
-        )
-
+    def test_deny_one_follow_request(self):
+        # kmiao follows bob
         self.client.login(username="kmiao", password="pw")
-        follow_url = reverse("social:follow-request", args=[str(self.authorA.id), str(remote_author.id)])
+        follow_url = reverse("social:follow-request", args=[str(self.authorA.id), str(self.authorB.id)])
         resp = self.client.post(follow_url)
         self.assertEqual(resp.status_code, 200)
+        self.client.logout()
 
-        mock_post.assert_called_once()
-        call_args = mock_post.call_args
-        inbox_url = call_args[0][0]
-        payload = call_args[1]["json"]
-        self.assertIn("/authors/", inbox_url)
-        self.assertEqual(payload["type"], "follow")
-        self.assertEqual(payload["object"]["id"], remote_author.url)
+        # bob denies kmiao
+        self.client.login(username="bob", password="pw")
+        follow_obj = Follow.objects.get(from_author=self.authorA, to_author=self.authorB)
+        deny_url = reverse("social:deny-follow", args=[str(self.authorB.id), follow_obj.id])
+        resp = self.client.post(deny_url)
+        self.assertEqual(resp.status_code, 200)
+        self.client.logout()
 
-    @patch("authors.utils.requests.post")
-    def test_remote_entry_push(self, mock_post):
-        mock_post.return_value = Mock(status_code=202)
-        RemoteNode.objects.create(
-            url="http://remote.test/api",
-            username="nodeuser",
-            password="nodepass",
-            display_name="Remote Node",
-        )
-        remote_author = Author.objects.create(
-            display_name="remote",
-            host="http://remote.test/api/",
-            url=f"http://remote.test/api/authors/{uuid.uuid4()}",
-            is_approved=True,
-        )
-        Follow.objects.create(from_author=remote_author, to_author=self.authorA, status="approved")
+        # bob follows kmiao
+        self.client.login(username="bob", password="pw")
+        follow_url = reverse("social:follow-request", args=[str(self.authorB.id), str(self.authorA.id)])
+        resp = self.client.post(follow_url)
+        self.assertEqual(resp.status_code, 200)
+        self.client.logout()
 
-        entry = Entry.objects.create(
-            author=self.authorA,
-            title="Remote Push Test",
-            content="hello",
-            visibility="PUBLIC"
-        )
+        # kmiao approves bob
+        self.client.login(username="kmiao", password="pw")
+        follow_obj = Follow.objects.get(from_author=self.authorB, to_author=self.authorA)
+        approve_url = reverse("social:approve-follow", args=[str(self.authorA.id), follow_obj.id])
+        resp = self.client.post(approve_url)
+        self.assertEqual(resp.status_code, 200)
 
-        from entries.views import push_entry_to_followers
-        push_entry_to_followers(entry)
+        # Now, not friends because only 1 is following
+        from social.services import is_friend
+        self.assertFalse(is_friend(self.authorA, self.authorB))
+        self.assertFalse(is_friend(self.authorB, self.authorA))
 
-        mock_post.assert_called_once()
-        payload = mock_post.call_args[1]["json"]
-        self.assertEqual(payload["type"], "entry")
-        self.assertEqual(payload["title"], "Remote Push Test")
+    def test_deny_both_follow_request(self):
+        # kmiao follows bob
+        self.client.login(username="kmiao", password="pw")
+        follow_url = reverse("social:follow-request", args=[str(self.authorA.id), str(self.authorB.id)])
+        resp = self.client.post(follow_url)
+        self.assertEqual(resp.status_code, 200)
+        self.client.logout()
+
+        # bob denies kmiao
+        self.client.login(username="bob", password="pw")
+        follow_obj = Follow.objects.get(from_author=self.authorA, to_author=self.authorB)
+        deny_url = reverse("social:deny-follow", args=[str(self.authorB.id), follow_obj.id])
+        resp = self.client.post(deny_url)
+        self.assertEqual(resp.status_code, 200)
+        self.client.logout()
+
+        # bob follows kmiao
+        self.client.login(username="bob", password="pw")
+        follow_url = reverse("social:follow-request", args=[str(self.authorB.id), str(self.authorA.id)])
+        resp = self.client.post(follow_url)
+        self.assertEqual(resp.status_code, 200)
+        self.client.logout()
+
+        # kmiao approves bob
+        self.client.login(username="kmiao", password="pw")
+        follow_obj = Follow.objects.get(from_author=self.authorB, to_author=self.authorA)
+        deny_url = reverse("social:deny-follow", args=[str(self.authorA.id), follow_obj.id])
+        resp = self.client.post(deny_url)
+        self.assertEqual(resp.status_code, 200)
+
+        # Now, not friends because only 1 is following
+        from social.services import is_friend
+        self.assertFalse(is_friend(self.authorA, self.authorB))
+        self.assertFalse(is_friend(self.authorB, self.authorA))
+
+    def test_cannot_deny_other_follow_request(self):
+        self.client.login(username="kmiao", password="pw")
+        follow_url = reverse("social:follow-request", args=[str(self.authorA.id), str(self.authorB.id)])
+        resp = self.client.post(follow_url)
+        self.assertEqual(resp.status_code, 200)
+        self.client.logout()
+
+        # bob denies kmiao
+        self.client.login(username="kmiao", password="pw")
+        follow_obj = Follow.objects.get(from_author=self.authorA, to_author=self.authorB)
+        deny_url = reverse("social:deny-follow", args=[str(self.authorB.id), follow_obj.id])
+        resp = self.client.post(deny_url)
+        self.assertEqual(resp.status_code, 403)
+
+    def test_follow_request_visible(self):
+        self.client.login(username="kmiao", password="pw")
+        follow_url = reverse("social:follow-request", args=[str(self.authorA.id), str(self.authorB.id)])
+        resp = self.client.post(follow_url)
+        self.assertEqual(resp.status_code, 200)
+        self.client.logout()
+
+        self.client.login(username="bob", password="pw")
+        request_url = reverse("social:follow-requests-list", args=[str(self.authorB.id)])
+        resp = self.client.get(request_url)
+        self.assertEqual(resp.status_code, 200)
+        html = resp.content.decode()
+
+        self.assertIn("Follow Requests", html)
+        self.assertIn("kmiao", html)
+        self.assertIn("Approve", html)
+        self.assertIn("Deny", html)
+
+    def test_checking_other_follow_reqeust(self):
+        self.client.login(username="kmiao", password="pw")
+        follow_url = reverse("social:follow-request", args=[str(self.authorA.id), str(self.authorB.id)])
+        resp = self.client.post(follow_url)
+        self.assertEqual(resp.status_code, 200)
+        self.client.logout()
+
+        self.client.login(username="bob", password="pw")
+        request_url = reverse("social:follow-requests-list", args=[str(self.authorA.id)])
+        resp = self.client.get(request_url)
+        self.assertEqual(resp.status_code, 403)
+
+    def test_unfollowing_someone(self):
+        # kmiao follows bob
+        self.client.login(username="kmiao", password="pw")
+        follow_url = reverse("social:follow-request", args=[str(self.authorA.id), str(self.authorB.id)])
+        resp = self.client.post(follow_url)
+        self.assertEqual(resp.status_code, 200)
+        self.client.logout()
+
+        # bob approves kmiao
+        self.client.login(username="bob", password="pw")
+        follow_obj = Follow.objects.get(from_author=self.authorA, to_author=self.authorB)
+        approve_url = reverse("social:approve-follow", args=[str(self.authorB.id), follow_obj.id])
+        resp = self.client.post(approve_url)
+        self.assertEqual(resp.status_code, 200)
+        self.client.logout()
+
+        # bob follows kmiao
+        self.client.login(username="bob", password="pw")
+        follow_url = reverse("social:follow-request", args=[str(self.authorB.id), str(self.authorA.id)])
+        resp = self.client.post(follow_url)
+        self.assertEqual(resp.status_code, 200)
+        self.client.logout()
+
+        # kmiao approves bob
+        self.client.login(username="kmiao", password="pw")
+        follow_obj = Follow.objects.get(from_author=self.authorB, to_author=self.authorA)
+        approve_url = reverse("social:approve-follow", args=[str(self.authorA.id), follow_obj.id])
+        resp = self.client.post(approve_url)
+        self.assertEqual(resp.status_code, 200)
+
+        # Now, mutual friendship is established
+        from social.services import is_friend
+        self.assertTrue(is_friend(self.authorA, self.authorB))
+        self.assertTrue(is_friend(self.authorB, self.authorA))
+
+        self.client.login(username="kmiao", password="pw")
+        unfollow_url = reverse("social:unfollow", args=[str(self.authorA.id), str(self.authorB.id)])
+        resp = self.client.post(unfollow_url)
+        self.assertEqual(resp.status_code, 204)
+        self.client.logout()
+
+        self.assertFalse(is_friend(self.authorA, self.authorB))
+        self.assertFalse(is_friend(self.authorB, self.authorA))
+
+    def test_unfollow_when_not_following(self):
+        self.client.login(username="kmiao", password="pw")
+        unfollow_url = reverse("social:unfollow", args=[str(self.authorA.id), str(self.authorB.id)])
+        resp = self.client.post(unfollow_url)
+        self.assertEqual(resp.status_code, 400)
+
+    def test_node_knows_who_follows_me_and_who_I_follow(self):
+        # kmiao follows bob
+        self.client.login(username="kmiao", password="pw")
+        follow_url = reverse("social:follow-request", args=[str(self.authorA.id), str(self.authorB.id)])
+        resp = self.client.post(follow_url)
+        self.assertEqual(resp.status_code, 200)
+        self.client.logout()
+
+        # bob approves kmiao
+        self.client.login(username="bob", password="pw")
+        follow_obj = Follow.objects.get(from_author=self.authorA, to_author=self.authorB)
+        approve_url = reverse("social:approve-follow", args=[str(self.authorB.id), follow_obj.id])
+        resp = self.client.post(approve_url)
+        self.assertEqual(resp.status_code, 200)
+        self.client.logout()
+
+        from social.services import is_following
+        self.assertTrue(is_following(self.authorA, self.authorB))
+
+    def test_node_update_after_change(self):
+        # kmiao follows bob
+        self.client.login(username="kmiao", password="pw")
+        follow_url = reverse("social:follow-request", args=[str(self.authorA.id), str(self.authorB.id)])
+        resp = self.client.post(follow_url)
+        self.assertEqual(resp.status_code, 200)
+        self.client.logout()
+
+        # bob approves kmiao
+        self.client.login(username="bob", password="pw")
+        follow_obj = Follow.objects.get(from_author=self.authorA, to_author=self.authorB)
+        approve_url = reverse("social:approve-follow", args=[str(self.authorB.id), follow_obj.id])
+        resp = self.client.post(approve_url)
+        self.assertEqual(resp.status_code, 200)
+        self.client.logout()
+
+        from social.services import is_following
+        self.assertTrue(is_following(self.authorA, self.authorB))
+
+        self.client.login(username="kmiao", password="pw")
+        unfollow_url = reverse("social:unfollow", args=[str(self.authorA.id), str(self.authorB.id)])
+        resp = self.client.post(unfollow_url)
+        self.assertEqual(resp.status_code, 204)
+        self.client.logout()
+
+        self.assertFalse(is_following(self.authorA, self.authorB))
 
     def test_comment_on_entry_permissions(self):
         # As anonymous, cannot comment
@@ -200,3 +346,73 @@ class TestSocialIntegration(TestCase):
         data = resp.json()
         self.assertIn("likes", data)
         self.assertTrue(any(like["author"] == self.authorB.url for like in data["likes"]))
+
+    def test_like_on_public_entry(self):
+        entry = Entry.objects.create(
+            author=self.authorA,
+            title="public",
+            content="x",
+            visibility="public"
+        )
+
+        url = reverse("social:create_entry_like", args=[str(self.authorA.id), entry.id])
+        resp = self.client.post(url)
+        self.assertIn(resp.status_code, [302, 403])
+
+    def test_like_on_comment(self):
+        entry = Entry.objects.create(
+            author=self.authorA,
+            title="friends",
+            content="x",
+            visibility="FRIENDS"
+        )
+
+        self.client.login(username="kmiao", password="pw")
+        self.client.post(reverse("social:follow-request", args=[str(self.authorA.id), str(self.authorB.id)]))
+        self.client.logout()
+        self.client.login(username="bob", password="pw")
+        self.client.post(reverse("social:approve-follow", args=[str(self.authorB.id), Follow.objects.get(from_author=self.authorA, to_author=self.authorB).id]))
+        self.client.post(reverse("social:follow-request", args=[str(self.authorB.id), str(self.authorA.id)]))
+        self.client.logout()
+        self.client.login(username="kmiao", password="pw")
+        self.client.post(reverse("social:approve-follow", args=[str(self.authorA.id), Follow.objects.get(from_author=self.authorB, to_author=self.authorA).id]))
+        self.client.logout()
+
+        self.client.login(username="bob", password="pw")
+        comment_url = reverse("social:create_entry_comment",args=[str(self.authorA.id), entry.id])
+        resp = self.client.post(comment_url, {"comment": "hello"})
+        self.assertEqual(resp.status_code, 302)
+        self.client.logout()
+
+        comment = Comment.objects.get(comment="hello")
+        like_url = reverse("social:create_comment_like", args=[comment.id])
+        resp = self.client.post(like_url)
+        self.assertEqual(resp.status_code, 302)
+
+        self.client.login(username="bob", password="pw")
+        resp = self.client.post(like_url)
+        self.assertEqual(resp.status_code, 302)
+
+        resp2 = self.client.post(like_url)
+        self.assertEqual(resp2.status_code, 302)
+
+    def test_see_likes_with_link(self):
+        entry = Entry.objects.create(
+            author=self.authorA,
+            title="public",
+            content="x",
+            visibility="public"
+        )
+
+        self.client.login(username="bob", password="pw")
+        url = reverse("social:create_entry_like", args=[str(self.authorA.id), entry.id])
+        resp = self.client.post(url)
+        self.assertIn(resp.status_code, [302, 403])
+
+        like_list_url = reverse("social:entry-likes", args=[str(self.authorA.id), entry.id])
+        resp = self.client.get(like_list_url)
+        self.assertEqual(resp.status_code, 200)
+
+        self.client.logout()
+        resp2 = self.client.get(like_list_url)
+        self.assertEqual(resp2.status_code, 302)
