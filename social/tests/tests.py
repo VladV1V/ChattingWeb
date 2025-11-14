@@ -2,9 +2,10 @@ import uuid
 from django.test import TestCase
 from django.urls import reverse
 from django.contrib.auth.models import User
-from authors.models import Author
+from authors.models import Author, RemoteNode
 from entries.models import Entry
 from social.models import Follow, Comment, Like
+from unittest.mock import patch, Mock
 
 def make_author(username, password="pw"):
     user = User.objects.create_user(username=username, password=password)
@@ -25,7 +26,9 @@ class TestSocialIntegration(TestCase):
         self.client.login(username="kmiao", password="pw")
         follow_url = reverse("social:follow-request", args=[str(self.authorA.id), str(self.authorB.id)])
         resp = self.client.post(follow_url)
-        self.assertEqual(resp.status_code, 200)
+        code = resp.status_code
+        print("test follow resp", code, resp.status_code, resp.get("Location"))
+        self.assertEqual(code, 200)
         self.client.logout()
 
         # bob approves kmiao
@@ -54,6 +57,67 @@ class TestSocialIntegration(TestCase):
         from social.services import is_friend
         self.assertTrue(is_friend(self.authorA, self.authorB))
         self.assertTrue(is_friend(self.authorB, self.authorA))
+
+    @patch("authors.utils.requests.post")
+    def test_remote_follow_request_outbound(self, mock_post):
+        mock_post.return_value = Mock(status_code=202)
+        remote_author = Author.objects.create(
+            display_name="remote",
+            host="http://remote.test/api/",
+            url=f"http://remote.test/api/authors/{uuid.uuid4()}",
+            is_approved=True,
+        )
+        RemoteNode.objects.create(
+            url="http://remote.test/api",
+            username="nodeuser",
+            password="nodepass",
+            display_name="Remote Node",
+        )
+
+        self.client.login(username="kmiao", password="pw")
+        follow_url = reverse("social:follow-request", args=[str(self.authorA.id), str(remote_author.id)])
+        resp = self.client.post(follow_url)
+        self.assertEqual(resp.status_code, 200)
+
+        mock_post.assert_called_once()
+        call_args = mock_post.call_args
+        inbox_url = call_args[0][0]
+        payload = call_args[1]["json"]
+        self.assertIn("/authors/", inbox_url)
+        self.assertEqual(payload["type"], "follow")
+        self.assertEqual(payload["object"]["id"], remote_author.url)
+
+    @patch("authors.utils.requests.post")
+    def test_remote_entry_push(self, mock_post):
+        mock_post.return_value = Mock(status_code=202)
+        RemoteNode.objects.create(
+            url="http://remote.test/api",
+            username="nodeuser",
+            password="nodepass",
+            display_name="Remote Node",
+        )
+        remote_author = Author.objects.create(
+            display_name="remote",
+            host="http://remote.test/api/",
+            url=f"http://remote.test/api/authors/{uuid.uuid4()}",
+            is_approved=True,
+        )
+        Follow.objects.create(from_author=remote_author, to_author=self.authorA, status="approved")
+
+        entry = Entry.objects.create(
+            author=self.authorA,
+            title="Remote Push Test",
+            content="hello",
+            visibility="PUBLIC"
+        )
+
+        from entries.views import push_entry_to_followers
+        push_entry_to_followers(entry)
+
+        mock_post.assert_called_once()
+        payload = mock_post.call_args[1]["json"]
+        self.assertEqual(payload["type"], "entry")
+        self.assertEqual(payload["title"], "Remote Push Test")
 
     def test_comment_on_entry_permissions(self):
         # As anonymous, cannot comment

@@ -1,10 +1,13 @@
 from django.shortcuts import get_object_or_404
 from django.views.decorators.csrf import csrf_exempt
 from django.http import JsonResponse
+from django.utils.dateparse import parse_datetime
+from django.utils import timezone
 import json
 import base64
 from authors.models import RemoteNode, Author
 from entries.models import Entry
+from social.models import Comment, Like, Follow
 
 
 def authenticate_remote_node(request):
@@ -46,43 +49,121 @@ def author_api_detail(request, author_id):
     return JsonResponse(author_data)
 
 # Posts handling from remote
-@csrf_exempt # Asked ChatGpt how to make requests csrf exempt
+@csrf_exempt
 def inbox_view(request, author_id):
-    if request.method != 'POST':
+    if request.method != "POST":
         return JsonResponse({"error": "Only POST allowed"}, status=405)
-
-    # Authenticate the remote node
     if not authenticate_remote_node(request):
         return JsonResponse({"error": "Unauthorized"}, status=401)
-
+    target_author = get_object_or_404(Author, id=author_id)
     try:
-        data = json.loads(request.body)
-        object_type = data.get('type')
-
-        if object_type == 'entry':
-            # Store the entry in the database
-            author_data = data.get('author', {})
-
-            # Get or create the remote author
-            remote_author, _ = Author.objects.get_or_create(
-                url=author_data['id'],
-                defaults={
-                    'display_name': author_data.get('displayName', 'Unknown'),
-                    'host': author_data.get('host', ''),
-                    'github': author_data.get('github', ''),
-                    'profile_image': author_data.get('profileImage', ''),
-                }
-            )
-
-
-
-        elif object_type == 'follow':
-            return "TODO:"
+        payload = json.loads(request.body.decode("utf-8"))
+    except json.JSONDecodeError:
+        return JsonResponse({"error": "Invalid JSON"}, status=400)
+    object_type = (payload.get("type") or "").lower()
+    handlers = {
+        "entry": _handle_inbox_entry,
+        "comment": _handle_inbox_comment,
+        "like": _handle_inbox_like,
+        "follow": _handle_inbox_follow,
+    }
+    handler = handlers.get(object_type)
+    if not handler:
+        return JsonResponse({"error": f"Unsupported type {payload.get('type')}"}, status=400)
+    try:
+        handler(target_author, payload)
+    except Exception as exc:
+        return JsonResponse({"error": str(exc)}, status=400)
+    return JsonResponse({"message": "Accepted"}, status=202)
 
 
-        return JsonResponse({"message": "Received"}, status=200)
-    except Exception as e:
-        print(f"Error processing inbox: {e}")
-        import traceback
-        traceback.print_exc()
-        return JsonResponse({"error": str(e)}, status=400)
+def _handle_inbox_entry(target_author, data):
+    entry_id = data["id"]
+    author_data = data["author"]
+    remote_author = _get_or_create_remote_author(author_data)
+    visibility = data.get("visibility", "PUBLIC")
+    is_deleted = str(visibility).upper() == "DELETED"
+    title = data.get("title") or data.get("summary") or "Untitled Entry"
+    defaults = {
+        "author": remote_author,
+        "title": title,
+        "summary": data.get("summary", title),
+        "description": data.get("description", ""),
+        "content": data.get("content", ""),
+        "content_type": data.get("contentType", "text/plain"),
+        "visibility": visibility,
+        "is_deleted": is_deleted,
+        "source": data.get("source", entry_id),
+        "origin": data.get("origin", entry_id),
+    }
+    entry, created = Entry.objects.get_or_create(fqid=entry_id, defaults=defaults)
+    if not created:
+        for key, value in defaults.items():
+            setattr(entry, key, value)
+    published_str = data.get("published")
+    updated_str = data.get("updated")
+    published_dt = parse_datetime(published_str) if published_str else None
+    updated_dt = parse_datetime(updated_str) if updated_str else None
+    entry.save()
+    published_value = published_dt or entry.published_at
+    updated_value = updated_dt or published_value or timezone.now()
+    Entry.objects.filter(pk=entry.pk).update(published_at=published_value, updated_at=updated_value)
+
+
+def _handle_inbox_comment(target_author, data):
+    author_data = data["author"]
+    remote_author = _get_or_create_remote_author(author_data)
+    entry_fqid = data.get("entry")
+    published_dt = parse_datetime(data.get("published")) if data.get("published") else timezone.now()
+    Comment.objects.update_or_create(
+        id=data["id"],
+        defaults={
+            "author": remote_author,
+            "author_fqid": author_data["id"],
+            "comment": data.get("comment", ""),
+            "content_type": data.get("contentType", "text/plain"),
+            "published": published_dt,
+            "entry": entry_fqid,
+        },
+    )
+
+
+def _handle_inbox_like(target_author, data):
+    author_data = data["author"]
+    remote_author = _get_or_create_remote_author(author_data)
+    published_dt = parse_datetime(data.get("published")) if data.get("published") else timezone.now()
+    Like.objects.update_or_create(
+        id=data["id"],
+        defaults={
+            "author": remote_author,
+            "author_fqid": author_data["id"],
+            "published": published_dt,
+            "object": data.get("object"),
+        },
+    )
+
+
+def _handle_inbox_follow(target_author, data):
+    actor = _get_or_create_remote_author(data["actor"])
+    Follow.objects.update_or_create(
+        from_author=actor,
+        to_author=target_author,
+        defaults={"status": "pending"},
+    )
+
+
+def _get_or_create_remote_author(author_data):
+    author_id = author_data["id"]
+    host = author_data.get("host")
+    if not host:
+        host = author_id.split("/authors/")[0] + "/"
+    defaults = {
+        "display_name": author_data.get("displayName", "Unknown"),
+        "host": host,
+        "url": author_data.get("url", author_id),
+        "github": author_data.get("github", ""),
+        "profile_image": author_data.get("profileImage", ""),
+        "bio": author_data.get("bio", ""),
+    }
+    author, _ = Author.objects.update_or_create(url=author_id, defaults=defaults)
+    return author

@@ -10,6 +10,7 @@ For the full list of settings and their values, see
 https://docs.djangoproject.com/en/5.2/ref/settings/
 """
 
+import os
 from pathlib import Path
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
@@ -34,7 +35,7 @@ CSRF_TRUSTED_ORIGINS = [
 ]
 
 if DEBUG:
-    ALLOWED_HOSTS += ["127.0.0.1", "localhost", "[::1]", "0.0.0.0"]
+    ALLOWED_HOSTS += ["127.0.0.1", "localhost", "[::1]", "0.0.0.0", "testserver"]
     CSRF_TRUSTED_ORIGINS += [
         "http://127.0.0.1:8000",
         "http://localhost:8000",
@@ -144,6 +145,8 @@ USE_TZ = True
 STATIC_URL = 'static/'
 MEDIA_URL = "/media/"
 MEDIA_ROOT = BASE_DIR / "media"
+
+LOCAL_API_ROOT = os.environ.get("LOCAL_API_ROOT", "http://localhost:8000/api")
 
 # Default primary key field type
 # https://docs.djangoproject.com/en/5.2/ref/settings/#default-auto-field

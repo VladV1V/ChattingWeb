@@ -41,6 +41,11 @@ class Entry(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
     source_id = models.CharField(max_length=64, null=True, blank=True, db_index=True)
     image = models.ImageField(upload_to="images/", blank=True, null=True)
+    fqid = models.URLField(unique=True, blank=True)
+    source = models.URLField(blank=True)
+    origin = models.URLField(blank=True)
+    summary = models.CharField(max_length=256, blank=True)
+    description = models.TextField(blank=True)
 
     class Meta:
         ordering = ["-updated_at"]
@@ -50,6 +55,21 @@ class Entry(models.Model):
 
     def get_absolute_url(self):
         return reverse("entries:detail", args=[str(self.author.id), str(self.id)])
+
+    def save(self, *args, **kwargs):
+        host = self.author.host.rstrip("/") if getattr(self.author, "host", None) else ""
+        if not self.fqid and host:
+            self.fqid = f"{host}/authors/{self.author.id}/entries/{self.id or uuid.uuid4()}"
+        if self.fqid:
+            if not self.source:
+                self.source = self.fqid
+            if not self.origin:
+                self.origin = self.fqid
+        if not self.summary:
+            self.summary = (self.title or "")[:250]
+        if not self.description:
+            self.description = self.summary
+        super().save(*args, **kwargs)
 
 
 

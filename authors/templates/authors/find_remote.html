@@ -2,23 +2,34 @@
 {% block content %}
 <div style="max-width: 600px; margin: 50px auto; padding: 20px;">
     <h1>Find Remote Author</h1>
-    
+
+    {% if messages %}
+        <div style="margin: 15px 0;">
+            {% for message in messages %}
+                <p style="padding: 10px; border-radius: 4px; background: #eef;">
+                    {{ message }}
+                </p>
+            {% endfor %}
+        </div>
+    {% endif %}
+
     <form method="post" action="{% url 'authors:fetch_remote_author' %}">
         {% csrf_token %}
         <div style="margin: 20px 0;">
             <label for="remote_author_url">Enter Remote Author URL:</label>
-            <input 
-                type="url" 
-                name="remote_author_url" 
+            <input
+                type="url"
+                name="remote_author_url"
                 id="remote_author_url"
-                placeholder="https://other-node.com/api/authors/UUID" 
+                placeholder="https://other-node.com/api/authors/UUID"
+                value="{{ request.POST.remote_author_url|default:'' }}"
                 style="width: 100%; padding: 10px; margin-top: 10px;"
                 required
             >
         </div>
         <button type="submit" style="padding: 10px 20px;">Find Author</button>
     </form>
-    
+
     <div style="margin-top: 20px; padding: 15px; background: #f0f0f0; border-radius: 5px;">
         <h3>How to use:</h3>
         <ol>

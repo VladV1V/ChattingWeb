@@ -6,7 +6,7 @@ from django.http import Http404, HttpResponseForbidden, HttpResponseRedirect
 from django.shortcuts import get_object_or_404, render
 from django.urls import reverse
 from authors.models import Author
-from authors.utils import build_entry_object, send_to_remote_inbox
+from authors.utils import build_entry_object, send_to_remote_inbox, get_author_api_root
 from .constants import PUBLIC, DELETED, DEFAULT_CONTENT_TYPE, UNLISTED, FRIENDS
 from .forms import EntryForm
 from .models import Entry
@@ -272,39 +272,43 @@ def create_entry(request, author_id):
     return render(request, 'entries/create.html', {'form': form, 'author': author})
 
 
-#  Send entry to all followers' inboxes based on visibility TODO: Doesn't work
 def push_entry_to_followers(entry):
     from entries.constants import PUBLIC, UNLISTED, FRIENDS
 
-    if entry.visibility == PUBLIC or entry.visibility == UNLISTED:
-        followers = Follow.objects.filter(
-            to_author=entry.author,
-            status='approved'
-        ).select_related('from_author')
-    elif entry.visibility == FRIENDS:
-        followers_of_author = Follow.objects.filter(
-            to_author=entry.author,
-            status='approved'
-        ).values_list('from_author_id', flat=True)
-
-        author_follows = Follow.objects.filter(
-            from_author=entry.author,
-            status='approved'
-        ).values_list('to_author_id', flat=True)
-
-        mutual_ids = set(followers_of_author) & set(author_follows)
-
-        followers = Follow.objects.filter(
-            to_author=entry.author,
-            from_author_id__in=mutual_ids,
-            status='approved'
-        ).select_related('from_author')
-    else:
+    visibility = str(entry.visibility).upper()
+    if visibility not in {PUBLIC, UNLISTED, FRIENDS}:
         return
 
-    entry_object = build_entry_object(entry)
+    approved_follows = Follow.objects.filter(
+        to_author=entry.author,
+        status="approved",
+    ).select_related("from_author")
 
-    for follow in followers:
+    if visibility == FRIENDS:
+        follower_ids = set(
+            Follow.objects.filter(
+                to_author=entry.author,
+                status="approved",
+            ).values_list("from_author_id", flat=True)
+        )
+        following_ids = set(
+            Follow.objects.filter(
+                from_author=entry.author,
+                status="approved",
+            ).values_list("to_author_id", flat=True)
+        )
+        mutual_ids = follower_ids & following_ids
+        approved_follows = approved_follows.filter(from_author_id__in=mutual_ids)
+
+    payload = build_entry_object(entry)
+    author_api_root = get_author_api_root(entry.author)
+    for follow in approved_follows:
         follower = follow.from_author
-        inbox_url = f"{follower.url}/inbox"
-        send_to_remote_inbox(inbox_url, entry_object)
+        follower_api_root = get_author_api_root(follower)
+        if not follower_api_root:
+            continue
+        is_remote = follower.user_id is None or follower_api_root != author_api_root
+        if not is_remote:
+            continue
+        inbox_url = f"{follower_api_root}/authors/{follower.id}/inbox"
+        send_to_remote_inbox(inbox_url, payload)

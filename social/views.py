@@ -70,18 +70,7 @@ def approve_follow(request, author_id, request_id):
     f = get_object_or_404(Follow, id=request_id, to_author=author, status="pending")
     f.status = "approved"
     f.save(update_fields=["status"])
-
-    #In-case we want to change it back to : return JsonResponse({"message": "Follow request approved."})
-    
-    #The following code is revised with ChatGPT5, "how do I redirect back to author's profile page after approving a follow request while returning JSON?", Accessed 2-11-2025
-    #the code below always returns JSON but also triggers redirect back to author's profile page
-    response = JsonResponse({
-        "message": "Follow request approved.",
-        "redirect_url": f"/authors/{author_id}/"
-    })
-    response.status_code = 302
-    response["Location"] = f"/authors/{author_id}/"
-    return response
+    return JsonResponse({"message": "Follow request approved."}, status=200)
 
 
 

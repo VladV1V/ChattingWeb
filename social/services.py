@@ -1,10 +1,18 @@
 from uuid import uuid4
+from django.conf import settings
 from django.db import transaction
 from django.utils import timezone
 from django.shortcuts import get_object_or_404
 
 from authors.models import Author
 from entries.models import Entry
+from authors.utils import (
+    send_to_remote_inbox,
+    build_like_object,
+    build_comment_object,
+    build_follow_object,
+    get_author_api_root,
+)
 from .models import Follow, Like, Comment
 
 # Helpers
@@ -74,10 +82,16 @@ def follow(from_author, to_author):
     if not from_author or not to_author or from_author == to_author:
         return False
     with transaction.atomic():
-        Follow.objects.get_or_create(
+        follow_obj, created = Follow.objects.get_or_create(
             from_author=from_author, to_author=to_author,
             defaults={'status': 'pending'}
         )
+    if created and _is_remote_author(to_author):
+        summary = f"{from_author.display_name} wants to follow {to_author.display_name}"
+        payload = build_follow_object(follow_obj, summary)
+        inbox_url = _inbox_for_author(to_author)
+        if inbox_url:
+            send_to_remote_inbox(inbox_url, payload)
     return True
 
 def unfollow(from_author, to_author):
@@ -126,13 +140,14 @@ def add_like(*, request, me_author, object_fqid) -> bool:
     if Like.objects.filter(author=me_author, object=object_fqid).exists():
         return False
     like_id = _fq(origin=_origin(request), path=f"likes/{uuid4()}")
-    Like.objects.create(
+    like = Like.objects.create(
         id=like_id,
         author=me_author,
         author_fqid=me_author.url,
         published=timezone.now(),
         object=object_fqid,
     )
+    _notify_like(like)
     return True
 
     
@@ -145,13 +160,14 @@ def add_comment_like(*, request, me_author, comment_fqid) -> bool:
     if Like.objects.filter(author=me_author, object=comment_fqid).exists():
         return False
     like_id = _fq(origin=_origin(request), path=f"likes/{uuid4()}")
-    Like.objects.create(
+    like = Like.objects.create(
         id=like_id,
         author=me_author,
         author_fqid=me_author.url,
         published=timezone.now(),
         object=comment_fqid,
     )
+    _notify_like(like)
     return True
 
 # Comment
@@ -162,7 +178,7 @@ def add_comment(*, request, me_author, entry_fqid, text: str):
     Create a Comment for entry_fqid by me_author with given text.
     """
     comment_id = _fq(origin=_origin(request), path=f"comments/{uuid4()}")
-    Comment.objects.create(
+    comment = Comment.objects.create(
         id=comment_id,
         author=me_author,
         author_fqid=me_author.url,
@@ -171,4 +187,46 @@ def add_comment(*, request, me_author, entry_fqid, text: str):
         published=timezone.now(),
         entry=entry_fqid,
     )
+    _notify_comment(comment)
     return True
+
+
+def _notify_like(like):
+    inbox_url = _inbox_for_object(like.object)
+    if not inbox_url:
+        return
+    payload = build_like_object(like)
+    send_to_remote_inbox(inbox_url, payload)
+
+
+def _notify_comment(comment):
+    inbox_url = _inbox_for_object(comment.entry)
+    if not inbox_url:
+        return
+    payload = build_comment_object(comment)
+    send_to_remote_inbox(inbox_url, payload)
+
+
+def _is_remote_author(author):
+    return author.user_id is None
+
+
+def _inbox_for_author(author):
+    api_root = get_author_api_root(author)
+    if not api_root:
+        return None
+    return f"{api_root}/authors/{author.id}/inbox"
+
+
+def _inbox_for_object(object_fqid):
+    if not object_fqid or not object_fqid.startswith("http"):
+        return None
+    local_root = getattr(settings, "LOCAL_API_ROOT", "").rstrip("/")
+    if local_root and object_fqid.startswith(local_root):
+        return None
+    parts = object_fqid.split("/authors/", 1)
+    if len(parts) != 2:
+        return None
+    author_fragment = parts[1].split("/")[0]
+    base = parts[0]
+    return f"{base}/authors/{author_fragment}/inbox"

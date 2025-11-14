@@ -3,62 +3,179 @@ from requests.auth import HTTPBasicAuth
 from authors.models import RemoteNode
 from urllib.parse import urlparse
 
+
+def _normalize_api_root(host: str) -> str:
+    if not host:
+        return ""
+    host = host.rstrip("/")
+    if host.endswith("/api"):
+        return host
+    return f"{host}/api"
+
+
+def get_author_api_root(author) -> str:
+    host = getattr(author, "host", "") or ""
+    return _normalize_api_root(host)
+
+
+def get_frontend_root(api_root: str) -> str:
+    if not api_root:
+        return ""
+    if api_root.endswith("/api"):
+        return api_root[:-4]
+    return api_root
+
+
+def _netloc_aliases(netloc: str) -> list:
+    if not netloc:
+        return []
+    lower = netloc.lower()
+    aliases = {lower}
+    if "localhost" in lower:
+        aliases.add(lower.replace("localhost", "127.0.0.1"))
+    if "127.0.0.1" in lower:
+        aliases.add(lower.replace("127.0.0.1", "localhost"))
+    return list(aliases)
+
+
 # Find matching remote instance based on instance in admin panel
 def get_remote_node_for_url(url):
     parsed = urlparse(url)
-    node_base = f"{parsed.scheme}://{parsed.netloc}"
+    scheme = parsed.scheme or "http"
+    for alias in _netloc_aliases(parsed.netloc):
+        node_base = f"{scheme}://{alias}"
+        try:
+            return RemoteNode.objects.get(
+                url__startswith=node_base,
+                is_active=True
+            )
+        except RemoteNode.DoesNotExist:
+            continue
+    return None
 
-    try:
-        return RemoteNode.objects.get(
-            url__startswith=node_base,
-            is_active=True
-        )
-    except RemoteNode.DoesNotExist:
-        return None
 
-
-# Send entry, like, comment, follow to remote inbox TODO: Doesnt work yet
-def send_to_remote_inbox(inbox_url, data_object):
+def send_to_remote_inbox(inbox_url, payload):
     remote_node = get_remote_node_for_url(inbox_url)
-
     if not remote_node:
-        # This is a local author
         return False
 
     try:
         response = requests.post(
             inbox_url,
-            json=data_object,
+            json=payload,
             auth=HTTPBasicAuth(remote_node.username, remote_node.password),
-            headers={'Content-Type': 'application/json'},
-            timeout=10
+            headers={"Content-Type": "application/json", "Accept": "application/json"},
+            timeout=10,
         )
-        return response.status_code in [200, 201]
-    except Exception as e:
-        print(f"Error sending to remote inbox {inbox_url}: {e}")
+        if response.status_code not in (200, 201, 202):
+            print(f"Remote inbox {inbox_url} responded with {response.status_code}: {response.text[:200]}")
+            return False
+        return True
+    except requests.RequestException as exc:
+        print(f"Error sending to remote inbox {inbox_url}: {exc}")
         return False
+
 
 # Jsonify object for inbox
 def build_entry_object(entry):
-    entry_url = f"{entry.author.host.rstrip('/')}/authors/{entry.author.id}/entries/{entry.id}"
+    api_root = get_author_api_root(entry.author)
+    frontend_root = get_frontend_root(api_root)
+
+    author_url = entry.author.url or (f"{api_root}/authors/{entry.author.id}" if api_root else str(entry.author.id))
+    entry_id = entry.fqid or (f"{api_root}/authors/{entry.author.id}/entries/{entry.id}" if api_root else str(entry.id))
+
+    web_url = entry.get_absolute_url()
+    if not web_url.startswith("http") and frontend_root:
+        web_url = f"{frontend_root}{web_url}"
 
     return {
         "type": "entry",
-        "id": entry_url,
+        "id": entry_id,
+        "url": entry_id,
+        "source": entry.source or entry_id,
+        "origin": entry.origin or entry_id,
         "title": entry.title,
-        "content": entry.content,
+        "summary": entry.summary or entry.title,
+        "description": entry.description or "",
         "contentType": entry.content_type,
-        "description": getattr(entry, 'description', ''),
-        "author": {
-            "type": "author",
-            "id": entry.author.url,
-            "displayName": entry.author.display_name,
-            "host": entry.author.host,
-            "url": entry.author.url,
-            "profileImage": entry.author.profile_image or '',
-            "github": entry.author.github or '',
-        },
+        "content": entry.content,
         "visibility": entry.visibility,
-        "published": entry.published_at.isoformat() if entry.published_at else '',
-        "unlisted": entry.visibility == "UNLISTED",
+        "unlisted": str(entry.visibility).upper() == "UNLISTED",
+        "published": (entry.published_at or entry.updated_at).isoformat(),
+        "updated": entry.updated_at.isoformat(),
+        "web": web_url,
+        "author": build_author_payload(entry.author),
+        "comments": {
+            "type": "comments",
+            "id": f"{entry_id}/comments",
+            "page_number": 1,
+            "size": 0,
+            "count": 0,
+            "src": [],
+            "web": f"{web_url}#comments",
+        },
+        "likes": {
+            "type": "likes",
+            "id": f"{entry_id}/likes",
+            "page_number": 1,
+            "size": 0,
+            "count": 0,
+            "src": [],
+            "web": f"{web_url}#likes",
+        },
+    }
+
+
+def build_like_object(like):
+    return {
+        "type": "like",
+        "id": like.id,
+        "author": build_author_payload(like.author),
+        "object": like.object,
+        "published": like.published.isoformat(),
+    }
+
+
+def build_comment_object(comment):
+    return {
+        "type": "comment",
+        "id": comment.id,
+        "comment": comment.comment,
+        "contentType": comment.content_type,
+        "published": comment.published.isoformat(),
+        "entry": comment.entry,
+        "author": build_author_payload(comment.author),
+    }
+
+
+def build_follow_object(follow, summary):
+    return {
+        "type": "follow",
+        "summary": summary,
+        "actor": build_author_payload(follow.from_author),
+        "object": build_author_payload(follow.to_author),
+    }
+
+
+def build_author_payload(author):
+    api_root = get_author_api_root(author)
+    author_id = author.url or (f"{api_root}/authors/{author.id}" if api_root else str(author.id))
+    web = getattr(author, "web", None)
+    if not web:
+        web_root = get_frontend_root(api_root)
+        if author_id and web_root and author_id.startswith(api_root):
+            suffix = author_id[len(api_root):]
+            web = f"{web_root}{suffix}"
+        else:
+            web = author_id.replace("/api/", "/")
+    host_field = f"{api_root}/" if api_root else ""
+    return {
+        "type": "author",
+        "id": author_id,
+        "host": host_field,
+        "displayName": author.display_name,
+        "url": author_id,
+        "web": web,
+        "github": author.github or "",
+        "profileImage": author.profile_image or "",
     }
