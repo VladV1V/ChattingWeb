@@ -146,16 +146,28 @@
         {% endif %}
     </section>
 
+    <!-- Edit / Delete Buttons -->
     {% if request.user.is_authenticated and entry.author.user == request.user %}
         <hr>
-        <p>
-            <a href="{% url 'entries:edit' author_id=entry.author.id entry_id=entry.id %}">Edit</a>
-        </p>
-        <form method="post" action="{% url 'entries:delete' author_id=entry.author.id entry_id=entry.id %}">
-            {% csrf_token %}
-            <button type="submit" class="btn">Delete</button>
-        </form>
+
+        <div class="edit-delete-row">
+
+            <!-- Edit Button -->
+            <form method="get"
+                  action="{% url 'entries:edit' author_id=entry.author.id entry_id=entry.id %}">
+                <button type="submit" class="btn">Edit</button>
+            </form>
+
+            <!-- Delete Button -->
+            <form method="post"
+                  action="{% url 'entries:delete' author_id=entry.author.id entry_id=entry.id %}">
+                {% csrf_token %}
+                <button type="submit" class="btn">Delete</button>
+            </form>
+
+        </div>
     {% endif %}
+
 </body>
 </html>
 {% endblock %}

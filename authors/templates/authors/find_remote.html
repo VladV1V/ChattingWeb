@@ -1,43 +1,47 @@
 {% extends "social/navbar.html" %}
+{% load static %}
 {% block content %}
-<div style="max-width: 600px; margin: 50px auto; padding: 20px;">
+
+<link rel="stylesheet" href="{% static 'social/css/remote.css' %}">
+
+<div class="remote-container">
+
     <h1>Find Remote Author</h1>
 
     {% if messages %}
-        <div style="margin: 15px 0;">
+        <div class="remote-messages">
             {% for message in messages %}
-                <p style="padding: 10px; border-radius: 4px; background: #eef;">
-                    {{ message }}
-                </p>
+                <p class="remote-message">{{ message }}</p>
             {% endfor %}
         </div>
     {% endif %}
 
-    <form method="post" action="{% url 'authors:fetch_remote_author' %}">
+    <form method="post" action="{% url 'authors:fetch_remote_author' %}" class="remote-form">
         {% csrf_token %}
-        <div style="margin: 20px 0;">
-            <label for="remote_author_url">Enter Remote Author URL:</label>
-            <input
-                type="url"
-                name="remote_author_url"
-                id="remote_author_url"
-                placeholder="https://other-node.com/api/authors/UUID"
-                value="{{ request.POST.remote_author_url|default:'' }}"
-                style="width: 100%; padding: 10px; margin-top: 10px;"
-                required
-            >
-        </div>
-        <button type="submit" style="padding: 10px 20px;">Find Author</button>
+
+        <label for="remote_author_url">Enter Remote Author URL:</label>
+        <input
+            type="url"
+            name="remote_author_url"
+            id="remote_author_url"
+            placeholder="https://other-node.com/api/authors/UUID"
+            value="{{ request.POST.remote_author_url|default:'' }}"
+            required
+        >
+
+        <button type="submit">Find Author</button>
     </form>
 
-    <div style="margin-top: 20px; padding: 15px; background: #f0f0f0; border-radius: 5px;">
-        <h3>How to use:</h3>
+    <div class="instructions-box">
+        <h3>How to Use:</h3>
         <ol>
             <li>Get the full author URL from another node</li>
             <li>Paste it above</li>
-            <li>Click "Find Author"</li>
-            <li>You'll be redirected to their profile</li>
+            <li>Click <strong>"Find Author"</strong></li>
+            <li>You’ll be redirected to their profile</li>
         </ol>
     </div>
+
 </div>
+
 {% endblock %}
