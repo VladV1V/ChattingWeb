@@ -254,7 +254,7 @@ class EntriesFlowTests(TestCase):
         copy_url = f"http://testserver/authors/{self.serial}/entries/{e.id}/"
         self.assertIn(copy_url, html)
 
-    def test_copy_link_friends(self):
+    def test_copy_link_unlisted(self):
         e = Entry.objects.create(author = self.author, title = "title", content = "test", visibility = UNLISTED)
         detail_url = reverse("entries:detail", args=[self.serial, e.id])
         resp = self.client.get(detail_url)

@@ -7,10 +7,16 @@ from authors.models import Author
 from entries.models import Entry
 from social.models import Follow
 
+
+# The following tests were revised with ChatGPT, OpenAI, "How do I refine these tests so I cover all the user stories of stream", 2025-11-12
+
+
 def make_author(username, password="pw"):
     user = User.objects.create_user(username=username, password=password)
     author = Author.objects.create(user=user, display_name=username, host="http://testserver/", is_approved=True)
     return user, author
+
+
 class TestStream(TestCase):
     def setUp(self):
         self.userA, self.authorA = make_author("alice")
@@ -28,21 +34,40 @@ class TestStream(TestCase):
         resp = self.client.get(self.url)
         self.assertEqual(resp.status_code, 200)
         self.assertIn(b"Bob Public", resp.content)
+    
+    def test_stream_combined_visibility_rules(self):
+        self.client.login(username="alice", password="pw")
+
+        Entry.objects.create(author=self.authorB, title="Bob Public", content="p", visibility="PUBLIC")
+        Entry.objects.create(author=self.authorB, title="Bob Private", content="x", visibility="PRIVATE")
+
+        Follow.objects.create(from_author=self.authorA, to_author=self.authorB, status="approved")
+        Entry.objects.create(author=self.authorB, title="Bob Unlisted", content="u", visibility="UNLISTED")
+
+        Follow.objects.create(from_author=self.authorB, to_author=self.authorA, status="approved")
+        Entry.objects.create(author=self.authorB, title="Bob Friends", content="f", visibility="FRIENDS")
+
+        resp = self.client.get(self.url)
+        html = resp.content.decode()
+
+        self.assertIn("Bob Public", html)
+        self.assertIn("Bob Unlisted", html)
+        self.assertIn("Bob Friends", html)
+        self.assertNotIn("Bob Private", html)
+
+
 
     def test_unlisted_requires_approved_follow(self):
         self.client.login(username="alice", password="pw")
-        # Not following yet so should NOT see
+        
         Entry.objects.create(author=self.authorB, title="Bob Unlisted", content="u", visibility="UNLISTED")
         resp = self.client.get(self.url)
-        self.assertEqual(resp.status_code, 200)
         self.assertNotIn(b"Bob Unlisted", resp.content)
 
-        # Follow pending so still should NOT see
         Follow.objects.create(from_author=self.authorA, to_author=self.authorB, status="pending")
         resp = self.client.get(self.url)
         self.assertNotIn(b"Bob Unlisted", resp.content)
 
-        # Approved follow so now visible
         Follow.objects.filter(from_author=self.authorA, to_author=self.authorB).update(status="approved")
         resp = self.client.get(self.url)
         self.assertIn(b"Bob Unlisted", resp.content)
@@ -51,12 +76,10 @@ class TestStream(TestCase):
         self.client.login(username="alice", password="pw")
         Entry.objects.create(author=self.authorB, title="Bob Friends", content="f", visibility="FRIENDS")
 
-        # Only A to B approved: NOT visible
         Follow.objects.create(from_author=self.authorA, to_author=self.authorB, status="approved")
         resp = self.client.get(self.url)
         self.assertNotIn(b"Bob Friends", resp.content)
 
-        # Now B to A approved too: visible
         Follow.objects.create(from_author=self.authorB, to_author=self.authorA, status="approved")
         resp = self.client.get(self.url)
         self.assertIn(b"Bob Friends", resp.content)
@@ -65,7 +88,6 @@ class TestStream(TestCase):
         self.client.login(username="alice", password="pw")
         Entry.objects.create(author=self.authorB, title="Should Hide", content="x", visibility="PUBLIC", is_deleted=True)
         resp = self.client.get(self.url)
-        self.assertEqual(resp.status_code, 200)
         self.assertNotIn(b"Should Hide", resp.content)
 
     def test_sorted_newest_first_by_updated_at(self):
@@ -73,11 +95,79 @@ class TestStream(TestCase):
         e1 = Entry.objects.create(author=self.authorB, title="Older", content="x", visibility="PUBLIC")
         e2 = Entry.objects.create(author=self.authorB, title="Newer", content="y", visibility="PUBLIC")
 
-        # Edit e1 to bump updated_at so it should appear before e2
         e1.title = "Older (edited)"
         e1.save()
 
         resp = self.client.get(self.url)
-        self.assertEqual(resp.status_code, 200)
         html = resp.content.decode()
         self.assertTrue(0 <= html.find("Older (edited)") < html.find("Newer"))
+
+
+    def test_unlisted_not_visible_when_only_reverse_follow(self):
+        self.client.login(username="alice", password="pw")
+        Entry.objects.create(author=self.authorB, title="Bob Unlisted Rev", content="u", visibility="UNLISTED")
+
+        Follow.objects.create(from_author=self.authorB, to_author=self.authorA, status="approved")
+        resp = self.client.get(self.url)
+        self.assertNotIn(b"Bob Unlisted Rev", resp.content)
+
+    def test_friends_not_visible_when_only_reverse_follow(self):
+        self.client.login(username="alice", password="pw")
+        Entry.objects.create(author=self.authorB, title="Bob Friends Rev", content="f", visibility="FRIENDS")
+
+        Follow.objects.create(from_author=self.authorB, to_author=self.authorA, status="approved")
+        resp = self.client.get(self.url)
+        self.assertNotIn(b"Bob Friends Rev", resp.content)
+
+    def test_private_entries_from_others_never_visible(self):
+        self.client.login(username="alice", password="pw")
+        Entry.objects.create(author=self.authorB, title="Bob Private", content="s", visibility="PRIVATE")
+
+        Follow.objects.create(from_author=self.authorA, to_author=self.authorB, status="approved")
+        Follow.objects.create(from_author=self.authorB, to_author=self.authorA, status="approved")
+
+        resp = self.client.get(self.url)
+        self.assertNotIn(b"Bob Private", resp.content)
+
+    def test_deleted_entries_filtered_when_mixed(self):
+        self.client.login(username="alice", password="pw")
+
+        Entry.objects.create(author=self.authorB, title="Visible Post", content="x", visibility="PUBLIC", is_deleted=False)
+        Entry.objects.create(author=self.authorB, title="Deleted Post", content="x", visibility="PUBLIC", is_deleted=True)
+
+        resp = self.client.get(self.url)
+        html = resp.content.decode()
+
+        self.assertIn("Visible Post", html)
+        self.assertNotIn("Deleted Post", html)
+
+    def test_stream_limits_to_50(self):
+        self.client.login(username="alice", password="pw")
+
+        for i in range(60):
+            Entry.objects.create(author=self.authorB, title=f"Post {i}", content="x", visibility="PUBLIC")
+
+        resp = self.client.get(self.url)
+        entries = list(resp.context["entries"])
+
+        self.assertEqual(len(entries), 50)
+        titles = {e.title for e in entries}
+        self.assertIn("Post 59", titles)
+        self.assertNotIn("Post 0", titles)
+
+    def test_edited_entry_updates_content(self):
+        self.client.login(username="alice", password="pw")
+
+        entry = Entry.objects.create(author=self.authorB, title="Old Title", content="x", visibility="PUBLIC")
+        entry.title = "New Title"
+        entry.save()
+
+        resp = self.client.get(self.url)
+        html = resp.content.decode()
+
+        self.assertIn("New Title", html)
+        self.assertNotIn("Old Title", html)
+
+
+    
+

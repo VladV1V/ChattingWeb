@@ -9,6 +9,9 @@ from entries.constants import PUBLIC, DELETED
 
 TEST_HOST = "http://testserver/api/" 
 
+
+# The following tests were revised with ChatGPT, OpenAI, "How do I refine these tests so I cover all the user stories of identity", 2025-11-11
+
 def make_author(username="user", serial=None, password="pw", is_staff=True):
     """
     Create a User + Author that matches the current Author model:
@@ -117,13 +120,12 @@ class AuthorTest(TestCase):
     def test_cant_edit_profile(self):
         other_user, other_author, other_serial = make_author(username="intruder", is_staff=False)
 
-        # Log in as the other user
+
         self.client.logout()
         self.client.login(username="intruder", password="pw")
 
         edit_url = reverse("authors:edit_profile", args=[self.serial])
 
-        # Attempt to change the owner's profile
         resp = self.client.post(edit_url, {
             "display_name": "Hacked Name",
             "bio": "hacked bio",
@@ -131,10 +133,8 @@ class AuthorTest(TestCase):
             "github": "intruderGH",
         })
 
-        # Your project might use 403 or redirect; use the one you actually do.
         self.assertEqual(resp.status_code, 404)
 
-        # Original author's data should remain unchanged
         self.author.refresh_from_db()
         self.assertNotEqual(self.author.display_name, "Hacked Name")
         self.assertNotEqual(self.author.bio, "hacked bio")
@@ -152,3 +152,66 @@ class AuthorTest(TestCase):
         resp = self.client.get(edit_url)
 
         self.assertEqual(resp.status_code, 302)
+
+    def test_profile_displays_author_info(self):
+        self.author.display_name = "Tester"
+        self.author.bio = "testing"
+        self.author.profile_image = "https://example.com/me.png"
+        self.author.github = "https://github.com/tester"
+        self.author.save()
+
+        prof_url = reverse("authors:author_profile", args=[self.serial])
+        resp = self.client.get(prof_url)
+        html = resp.content.decode()
+
+        self.assertIn("Tester", html)
+        self.assertIn("testing", html)
+        self.assertIn("https://example.com/me.png", html)
+        self.assertIn("https://github.com/tester", html)
+
+    def test_edit_profile_form_fields(self):
+        edit_url = reverse("authors:edit_profile", args=[self.serial])
+        resp = self.client.get(edit_url)
+        html = resp.content.decode()
+
+        self.assertIn("name=\"display_name\"", html)
+        self.assertIn("name=\"bio\"", html)
+        self.assertIn("name=\"profile_image\"", html)
+        self.assertIn("name=\"github\"", html)
+    
+    def test_changing_username_keeps_profile_url_valid(self):
+        prof_url = reverse("authors:author_profile", args=[self.serial])
+
+        resp1 = self.client.get(prof_url)
+        self.assertEqual(resp1.status_code, 200)
+
+        self.user.username = "newusername"
+        self.user.save()
+
+        resp2 = self.client.get(prof_url)
+        self.assertEqual(resp2.status_code, 200)
+
+    def test_profile_page_with_no_entries(self):
+        prof_url = reverse("authors:author_profile", args=[self.serial])
+        resp = self.client.get(prof_url)
+        self.assertEqual(resp.status_code, 200)
+    
+    def test_edit_profile_invalid_data_shows_errors(self):
+        edit_url = reverse("authors:edit_profile", args=[self.serial])
+
+        resp = self.client.post(edit_url, {
+            "display_name": "ValidName",
+            "bio": "short bio",
+            "profile_image": "not-a-url",
+            "github": "%%%bad$$$",
+        })
+
+        self.assertEqual(resp.status_code, 200)
+        html = resp.content.decode().lower()
+
+        self.assertIn("error", html)
+        self.assertIn("invalid", html)
+
+        self.assertIn("not-a-url", html)
+        self.assertIn("%%%bad$$$", html)
+

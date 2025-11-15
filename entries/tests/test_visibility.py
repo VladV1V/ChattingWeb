@@ -194,3 +194,83 @@ class EntriesFlowTests(TestCase):
         html = resp.content.decode()
         self.assertIn("unlisted", html)
 
+    def test_creator_can_view_own_entries(self):
+        url = reverse("entries:create", args=[self.serial])
+        for v in [PUBLIC, UNLISTED, FRIENDS]:
+            self.client.post(url, {"title": f"mine-{v}", "content": "x", "visibility": v})
+
+        for v in [PUBLIC, UNLISTED, FRIENDS]:
+            entry = Entry.objects.get(title=f"mine-{v}")
+            detail = reverse("entries:detail", args=[self.serial, entry.id])
+            resp = self.client.get(detail)
+            self.assertEqual(resp.status_code, 200)
+            self.assertIn(f"mine-{v}", resp.content.decode())
+
+
+
+    def test_admin_can_view_deleted_entry(self):
+        entry = Entry.objects.create(author=self.author, title="deladmin", content="x", visibility=PUBLIC)
+        entry.status = DELETED
+        entry.save()
+
+        admin, admin_author, s_admin = make_author(username="admin", password="pw3", is_staff=True)
+        self.client.logout()
+        self.client.login(username="admin", password="pw3")
+
+        detail = reverse("entries:detail", args=[self.serial, entry.id])
+        resp = self.client.get(detail)
+        self.assertEqual(resp.status_code, 200)
+
+    def test_unlisted_link_visible_without_follow(self):
+        entry = Entry.objects.create(author=self.author, title="unl-link", content="x", visibility=UNLISTED)
+        self.client.logout()
+
+        detail = reverse("entries:detail", args=[self.serial, entry.id])
+        resp = self.client.get(detail)
+        self.assertEqual(resp.status_code, 200)
+        self.assertIn("unl-link", resp.content.decode())
+
+    def test_friends_only_not_visible_by_link(self):
+        entry = Entry.objects.create(author=self.author, title="fr-link", content="x", visibility=FRIENDS)
+        self.client.logout()
+
+        detail = reverse("entries:detail", args=[self.serial, entry.id])
+        resp = self.client.get(detail)
+        self.assertEqual(resp.status_code, 404)
+
+    def test_follower_sees_unlisted_but_not_friends_in_stream(self):
+        u1, a1, s1 = make_author(username="viewer1", password="pw4", is_staff=False)
+        Follow.objects.create(from_author=a1, to_author=self.author, status="approved")
+
+        self.client.logout()
+        self.client.login(username="viewer1", password="pw4")
+
+        Entry.objects.create(author=self.author, title="pub2", content="x", visibility=PUBLIC)
+        Entry.objects.create(author=self.author, title="unl2", content="x", visibility=UNLISTED)
+        Entry.objects.create(author=self.author, title="fr2", content="x", visibility=FRIENDS)
+
+        stream = reverse("entries:stream")
+        resp = self.client.get(stream)
+        html = resp.content.decode()
+
+        self.assertIn("pub2", html)
+        self.assertIn("unl2", html)
+        self.assertNotIn("fr2", html)
+
+    def test_mutual_follow_sees_friends_in_stream(self):
+        u1, a1, s1 = make_author(username="viewer2", password="pw5", is_staff=False)
+        Follow.objects.create(from_author=a1, to_author=self.author, status="approved")
+        Follow.objects.create(from_author=self.author, to_author=a1, status="approved")
+
+        self.client.logout()
+        self.client.login(username="viewer2", password="pw5")
+
+        Entry.objects.create(author=self.author, title="fr-mutual", content="x", visibility=FRIENDS)
+
+        stream = reverse("entries:stream")
+        resp = self.client.get(stream)
+        html = resp.content.decode()
+
+        self.assertIn("fr-mutual", html)
+
+
