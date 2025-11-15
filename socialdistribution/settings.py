@@ -154,12 +154,8 @@ LOCAL_API_ROOT = os.environ.get("LOCAL_API_ROOT", "http://localhost:8000/api")
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
-CORS_ALLOWED_ORIGINS = [
-    "http://localhost:8000", 
-    "https://project.neatify.top"
-]
 
-CORS_ALLOW_ALL_ORIGINS = False  
+CORS_ALLOW_ALL_ORIGINS = True
 
 # DRF & drf-spectacular (OpenAPI/Swagger)
 REST_FRAMEWORK = {
