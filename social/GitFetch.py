@@ -11,8 +11,7 @@ def FormatMessage(event):
     username = event.get("actor", {}).get("login", "someone")
 
     if event_type == "PushEvent":
-        commits = event.get("payload", {}).get("commits", [])
-        return f"{username} pushed {len(commits)} commit(s) to {repo_name}"
+        return f"{username} pushed to {repo_name}"
     elif event_type == "CreateEvent":
         ref_type = event.get("payload", {}).get("ref_type", "repository")
         return f"{username} created a new {ref_type}: {repo_name}"
