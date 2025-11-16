@@ -11,6 +11,9 @@
     <p>Your account has been created successfully!</p>
     <p>However, it is currently waiting for admin approval.</p>
     <p>You will receive access once an administrator approves your account.</p>
-    <p><a href="{% url 'logout' %}">Log Out</a></p>
+    <form method="post" action="{% url 'logout' %}">
+        {% csrf_token %}
+        <button type="submit">Log Out</button>
+    </form>
 </body>
 </html>
