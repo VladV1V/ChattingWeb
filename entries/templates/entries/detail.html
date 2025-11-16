@@ -49,10 +49,15 @@
 
     <!-- Entry Likes -->
     <section class="likes">
-        <strong>Likes ({{ likes_count }})</strong>
+        <strong class="entry-likes-count" data-count="{{ likes_count }}">
+            Likes ({{ likes_count }})
+        </strong>
 
         {% if user_can_like %}
-            <form method="post" action="{{ like_create_url }}" style="display:inline-block; margin-left: 8px;">
+            <form method="post"
+                  action="{{ like_create_url }}"
+                  class="js-like-entry-form"
+                  style="display:inline-block; margin-left: 8px;">
                 {% csrf_token %}
                 <input type="hidden" name="next" value="{{ current_path }}">
                 {% if user_already_liked %}
@@ -107,10 +112,16 @@
                         <div>{{ c.comment|linebreaksbr }}</div>
 
                         <div class="muted" style="margin-top: 6px;">
-                            Likes: {{ c.likes_count|default:0 }}
+                            <span class="comment-likes-count"
+                                  data-comment-id="{{ c.id }}"
+                                  data-count="{{ c.likes_count|default:0 }}">
+                                Likes: {{ c.likes_count|default:0 }}
+                            </span>
                             {% if user_can_like %}
                                 <form method="post"
                                       action="{% url 'social:create_comment_like' comment_fqid=c.id %}"
+                                      class="js-like-comment-form"
+                                      data-comment-id="{{ c.id }}"
                                       style="display:inline-block; margin-left: 8px;">
                                     {% csrf_token %}
                                     <input type="hidden" name="next" value="{{ current_path }}">
@@ -168,6 +179,7 @@
         </div>
     {% endif %}
 
+    <script src="{% static 'social/js/likes.js' %}"></script>
 </body>
 </html>
 {% endblock %}

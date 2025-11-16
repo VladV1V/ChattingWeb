@@ -72,9 +72,6 @@ def approve_follow(request, author_id, request_id):
     f.save(update_fields=["status"])
     return JsonResponse({"message": "Follow request approved."}, status=200)
 
-
-
-
 @login_required
 def deny_follow(request, author_id, request_id):
     author = get_object_or_404(Author, id=author_id)
@@ -85,7 +82,6 @@ def deny_follow(request, author_id, request_id):
     f.status = "denied"
     f.save(update_fields=["status"])
     return JsonResponse({"message": "Follow request denied."})
-
 
 @require_POST
 @login_required
@@ -135,7 +131,6 @@ def list_entry_comments(request, author_serial, entry_serial):
             for c in comments
         ]
     })
-
 
 @require_POST
 @login_required
