@@ -4,20 +4,13 @@
 <html>
 <head>
   <title>Follow Requests</title>
-  <style>
-    .container { max-width: 800px; margin: 1.5rem auto; font-family: system-ui, sans-serif; }
-    ul { list-style: none; padding: 0; }
-    li { display: flex; align-items: center; justify-content: space-between; padding: 0.75rem 0; border-bottom: 1px solid #eee; }
-    .actions { display: flex; gap: 0.5rem; }
-    .btn { padding: 6px 10px; border-radius: 6px; background: #2563eb; color: #fff; border: none; cursor: pointer; }
-    .btn.deny { background: #ef4444; }
-    .muted { color: #6b7280; }
-  </style>
+  <link rel="stylesheet" href="{% static 'social/css/follow_requests.css' %}">
 </head>
 <body>
   <div class="container">
     <h1>Follow Requests</h1>
-    <p class="muted">Incoming requests to follow <strong>{{ author.display_name }}</strong></p>
+
+    <p><span class="muted">Incoming requests to follow</span> <strong>{{ author.display_name }}</strong></p>
 
     {% if requests %}
     <ul class="follow-requests-list">

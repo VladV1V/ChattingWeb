@@ -1,0 +1,73 @@
+.container {
+  max-width: 800px;
+  margin: 1.5rem auto;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  background: white;
+  padding: 30px;
+  border-radius: 10px;
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.08);
+}
+
+h1 {
+  font-size: 2.2rem;
+  color: #2c3e50;
+  text-align: center;
+}
+
+.container p {
+  text-align: center;
+  margin-bottom: 20px;
+  font-size: 1.05rem;
+}
+
+.container ul {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.container li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 0;
+  border-bottom: 1px solid #eee;
+}
+
+.container li:last-child {
+  border-bottom: none;
+}
+
+.container .muted {
+  color: #7f8c8d;
+  font-size: 0.9rem;
+}
+
+.container .actions {
+  display: flex;
+  gap: 0.75rem;
+}
+
+
+.container .btn {
+  padding: 8px 14px;
+  border-radius: 6px;
+  background: #3498db;
+  color: white;
+  border: none;
+  cursor: pointer;
+  font-weight: 600;
+  transition: background 0.2s;
+}
+
+.container .btn:hover {
+  background: #2980b9;
+}
+
+.container .btn.deny {
+  background: #e74c3c;
+}
+
+.container .btn.deny:hover {
+  background: #c0392b;
+}
