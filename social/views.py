@@ -307,10 +307,4 @@ def _safe_back_to_entry(request, author_serial, entry_serial):
     )
 
 def home(request):
-    current_author = None
-    if request.user.is_authenticated:
-        try:
-            current_author = request.user.author
-        except Author.DoesNotExist:
-            pass
-    return render(request, 'home.html', {'current_author': current_author})
+    return stream(request)
