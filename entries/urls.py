@@ -26,11 +26,11 @@ urlpatterns = [
         name="delete",
     ),
 
-    path(
-        "stream/",
-        views.stream,
-        name="stream",
-    ),
+    # path(
+    #     "stream/",
+    #     views.stream,
+    #     name="stream",
+    # ),
 
     path(
         "",
