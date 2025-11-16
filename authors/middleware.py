@@ -22,7 +22,9 @@ class ApprovalRequiredMiddleware:
             allowed_exact = {
                 reverse('authors:signup'),
                 reverse('authors:pending_approval'),
-                reverse('signup'),  
+                reverse('signup'),
+                reverse('entries:stream'),
+                reverse('authors:authors_list')
             }
         except Exception:
             allowed_exact = set()
