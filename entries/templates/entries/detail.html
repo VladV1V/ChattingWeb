@@ -1,191 +1,175 @@
 {% extends "social/navbar.html" %}
 {% load static %}
 {% block content %}
-<html>
-<head>
-    <meta charset="utf-8">
-    <link rel="stylesheet" href="{% static 'social/css/detail.css' %}">
-    <title>{{ entry.title }}</title>
-</head>
 
-<body>
-    <article>
-        <h1>{{ entry.title }}</h1>
+<link rel="stylesheet" href="{% static 'social/css/detail.css' %}">
+<title>{{ entry.title }}</title>
 
-        {% if entry.image %}
-            <div>
-                <img src="{{ entry.image.url }}" alt="Entry Image" style="max-width: 100%; height: auto;">
-            </div>
-        {% endif %}
+<article>
+    <h1>{{ entry.title }}</h1>
 
-        <p class="meta">
-            by <strong>
-                {% if entry.author.get_absolute_url %}
-                    <a href="{{ entry.author.get_absolute_url }}">{{ entry.author.display_name }}</a>
-                {% else %}
-                    {{ entry.author.display_name }}
-                {% endif %}
-            </strong>
-        </p>
-
-        {% if entry.content_type == "text/markdown" %}
-            <div id="md-source" style="display:none;">{{ entry.content }}</div>
-            <div id="md-content"></div>
-            <script src="{% static 'markdown-editor.min.js' %}"></script>
-        {% else %}
-            <p>{{ entry.content|linebreaksbr }}</p>
-        {% endif %}
-
-        <small class="meta">Updated: {{ entry.updated_at }}</small>
-
-        {% if can_share %}
-        <section class="share">
-            <button class="btn" id="copy-link-btn" data-url="{{ share_url }}">Copy Link</button>
-            <span id="copy-status" class="muted" aria-live="polite"></span>
-        </section>
-        {% endif %}
-        <script defer src="{% static 'social/js/copy-link.js' %}"></script>
-    </article>
-
-    <!-- Entry Likes -->
-    <section class="likes">
-        <strong class="entry-likes-count" data-count="{{ likes_count }}">
-            Likes ({{ likes_count }})
-        </strong>
-
-        {% if user_can_like %}
-            <form method="post"
-                  action="{{ like_create_url }}"
-                  class="js-like-entry-form"
-                  style="display:inline-block; margin-left: 8px;">
-                {% csrf_token %}
-                <input type="hidden" name="next" value="{{ current_path }}">
-                {% if user_already_liked %}
-                    <button type="submit" class="btn" disabled>Liked</button>
-                {% else %}
-                    <button type="submit" class="btn">Like</button>
-                {% endif %}
-            </form>
-        {% else %}
-            <span class="muted" style="margin-left:8px;">You can't like this entry.</span>
-        {% endif %}
-
-        {% if likes %}
-            <ul class="likes-list">
-                {% for like in likes %}
-                    <li>
-                        {% if like.author and like.author.display_name %}
-                            {{ like.author.display_name }}
-                        {% elif like.author_fqid %}
-                            {{ like.author_fqid }}
-                        {% else %}
-                            {{ like.author }}
-                        {% endif %}
-                        <span class="muted">— {{ like.published }}</span>
-                    </li>
-                {% endfor %}
-            </ul>
-        {% endif %}
-    </section>
-
-    <!-- Comments -->
-    <section class="comments" style="margin-top: 24px;">
-        <strong class="comments-count" data-count="{{ comments|length }}">
-            Comments ({{ comments|length }})
-        </strong>
-
-        {% if comments %}
-            <ul class="comments-list">
-                {% for c in comments %}
-                    <li style="margin-top: 10px;">
-                        <div>
-                            <strong>
-                                {% if c.author and c.author.display_name %}
-                                    {{ c.author.display_name }}
-                                {% elif c.author_fqid %}
-                                    {{ c.author_fqid }}
-                                {% else %}
-                                    Anonymous
-                                {% endif %}
-                            </strong>
-                            <span class="muted">— {{ c.published }}</span>
-                        </div>
-
-                        <div>{{ c.comment|linebreaksbr }}</div>
-
-                        <div class="muted" style="margin-top: 6px;">
-                            <span class="comment-likes-count"
-                                  data-comment-id="{{ c.id }}"
-                                  data-count="{{ c.likes_count|default:0 }}">
-                                Likes: {{ c.likes_count|default:0 }}
-                            </span>
-                            {% if user_can_like %}
-                                <form method="post"
-                                      action="{% url 'social:create_comment_like' comment_fqid=c.id %}"
-                                      class="js-like-comment-form"
-                                      data-comment-id="{{ c.id }}"
-                                      style="display:inline-block; margin-left: 8px;">
-                                    {% csrf_token %}
-                                    <input type="hidden" name="next" value="{{ current_path }}">
-                                    {% if comments_already_liked and c.id in comments_already_liked %}
-                                        <button type="submit" class="btn" disabled>Liked</button>
-                                    {% else %}
-                                        <button type="submit" class="btn">Like</button>
-                                    {% endif %}
-                                </form>
-                            {% endif %}
-                        </div>
-                    </li>
-                {% endfor %}
-            </ul>
-        {% else %}
-            <p class="muted comments-empty">No comments yet.</p>
-        {% endif %}
-
-        {% if user_can_comment %}
-            <form class="comment-form"
-                  method="post"
-                  action="{{ comment_create_url }}"
-                  data-current-user-display="{{ request.user.author.display_name|default:request.user.username|default:'You' }}"
-                  style="margin-top: 12px;">
-                {% csrf_token %}
-                <input type="hidden" name="next" value="{{ current_path }}">
-                <p>
-                    <label for="id_comment">Add a comment</label><br>
-                    <textarea id="id_comment" name="comment" required></textarea>
-                </p>
-                <p>
-                    <button type="submit" class="btn">Post Comment</button>
-                </p>
-            </form>
-        {% else %}
-            <p class="muted">You can’t comment on this entry.</p>
-        {% endif %}
-    </section>
-
-    <!-- Edit / Delete Buttons -->
-    {% if request.user.is_authenticated and entry.author.user == request.user %}
-        <hr>
-
-        <div class="edit-delete-row">
-
-            <!-- Edit Button -->
-            <form method="get"
-                  action="{% url 'entries:edit' author_id=entry.author.id entry_id=entry.id %}">
-                <button type="submit" class="btn">Edit</button>
-            </form>
-
-            <!-- Delete Button -->
-            <form method="post"
-                  action="{% url 'entries:delete' author_id=entry.author.id entry_id=entry.id %}">
-                {% csrf_token %}
-                <button type="submit" class="btn">Delete</button>
-            </form>
-
+    {% if entry.image %}
+        <div>
+            <img src="{{ entry.image.url }}" alt="Entry Image">
         </div>
     {% endif %}
 
-    <script src="{% static 'social/js/likes.js' %}"></script>
-</body>
-</html>
+    <p class="meta">
+        by <strong>
+            {% if entry.author.get_absolute_url %}
+                <a href="{{ entry.author.get_absolute_url }}">{{ entry.author.display_name }}</a>
+            {% else %}
+                {{ entry.author.display_name }}
+            {% endif %}
+        </strong>
+    </p>
+
+    {% if entry.content_type == "text/markdown" %}
+        <div id="md-source">{{ entry.content }}</div>
+        <div id="md-content"></div>
+        <script src="{% static 'markdown-editor.min.js' %}"></script>
+    {% else %}
+        <p>{{ entry.content|linebreaksbr }}</p>
+    {% endif %}
+
+    <small class="meta">Updated: {{ entry.updated_at }}</small>
+
+    {% if can_share %}
+    <section class="share">
+        <button class="btn" id="copy-link-btn" data-url="{{ share_url }}">Copy Link</button>
+        <span id="copy-status" aria-live="polite"></span>
+    </section>
+    {% endif %}
+    <script defer src="{% static 'social/js/copy-link.js' %}"></script>
+</article>
+
+<section class="likes">
+    <strong class="entry-likes-count" data-count="{{ likes_count }}">
+        Likes ({{ likes_count }})
+    </strong>
+
+    {% if user_can_like %}
+        <form method="post"
+              action="{{ like_create_url }}"
+              class="js-like-entry-form">
+            {% csrf_token %}
+            <input type="hidden" name="next" value="{{ current_path }}">
+            {% if user_already_liked %}
+                <button type="submit" class="btn" disabled>Liked</button>
+            {% else %}
+                <button type="submit" class="btn">Like</button>
+            {% endif %}
+        </form>
+    {% else %}
+        <span>You can't like this entry.</span>
+    {% endif %}
+
+    {% if likes %}
+        <ul class="likes-list">
+            {% for like in likes %}
+                <li>
+                    {% if like.author and like.author.display_name %}
+                        {{ like.author.display_name }}
+                    {% elif like.author_fqid %}
+                        {{ like.author_fqid }}
+                    {% else %}
+                        {{ like.author }}
+                    {% endif %}
+                    <span>— {{ like.published }}</span>
+                </li>
+            {% endfor %}
+        </ul>
+    {% endif %}
+</section>
+
+<section class="comments">
+    <strong class="comments-count" data-count="{{ comments|length }}">
+        Comments ({{ comments|length }})
+    </strong>
+
+    {% if comments %}
+        <ul class="comments-list">
+            {% for c in comments %}
+                <li>
+                    <div>
+                        <strong>
+                            {% if c.author and c.author.display_name %}
+                                {{ c.author.display_name }}
+                            {% elif c.author_fqid %}
+                                {{ c.author_fqid }}
+                            {% else %}
+                                Anonymous
+                            {% endif %}
+                        </strong>
+                        <span>— {{ c.published }}</span>
+                    </div>
+
+                    <div>{{ c.comment|linebreaksbr }}</div>
+
+                    <div>
+                        <span class="comment-likes-count"
+                              data-comment-id="{{ c.id }}"
+                              data-count="{{ c.likes_count|default:0 }}">
+                            Likes: {{ c.likes_count|default:0 }}
+                        </span>
+                        {% if user_can_like %}
+                            <form method="post"
+                                  action="{% url 'social:create_comment_like' comment_fqid=c.id %}"
+                                  class="js-like-comment-form"
+                                  data-comment-id="{{ c.id }}">
+                                {% csrf_token %}
+                                <input type="hidden" name="next" value="{{ current_path }}">
+                                {% if comments_already_liked and c.id in comments_already_liked %}
+                                    <button type="submit" class="btn" disabled>Liked</button>
+                                {% else %}
+                                    <button type="submit" class="btn">Like</button>
+                                {% endif %}
+                            </form>
+                        {% endif %}
+                    </div>
+                </li>
+            {% endfor %}
+        </ul>
+    {% else %}
+        <p>No comments yet.</p>
+    {% endif %}
+
+    {% if user_can_comment %}
+        <form class="comment-form"
+              method="post"
+              action="{{ comment_create_url }}">
+            {% csrf_token %}
+            <input type="hidden" name="next" value="{{ current_path }}">
+            <p>
+                <label for="id_comment">Add a comment</label><br>
+                <textarea id="id_comment" name="comment" required></textarea>
+            </p>
+            <p>
+                <button type="submit" class="btn">Post Comment</button>
+            </p>
+        </form>
+    {% else %}
+        <p>You can’t comment on this entry.</p>
+    {% endif %}
+</section>
+
+{% if request.user.is_authenticated and entry.author.user == request.user %}
+    <hr>
+
+    <div class="edit-delete-row">
+        <form method="get"
+              action="{% url 'entries:edit' author_id=entry.author.id entry_id=entry.id %}">
+            <button type="submit" class="btn">Edit</button>
+        </form>
+
+        <form method="post"
+              action="{% url 'entries:delete' author_id=entry.author.id entry_id=entry.id %}">
+            {% csrf_token %}
+            <button type="submit" class="btn">Delete</button>
+        </form>
+    </div>
+{% endif %}
+
+<script src="{% static 'social/js/likes.js' %}"></script>
+
 {% endblock %}

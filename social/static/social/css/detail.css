@@ -125,6 +125,10 @@ small.meta {
   box-shadow: 0 0 0 2px rgba(52, 152, 219, 0.2);
 }
 
+#md-source {
+  display: none;
+}
+
 /* Buttons */
 .btn {
   background-color: #3498db;
