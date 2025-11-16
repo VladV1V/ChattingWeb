@@ -90,7 +90,9 @@
 
     <!-- Comments -->
     <section class="comments" style="margin-top: 24px;">
-        <strong>Comments ({{ comments|length }})</strong>
+        <strong class="comments-count" data-count="{{ comments|length }}">
+            Comments ({{ comments|length }})
+        </strong>
 
         {% if comments %}
             <ul class="comments-list">
@@ -137,11 +139,15 @@
                 {% endfor %}
             </ul>
         {% else %}
-            <p class="muted">No comments yet.</p>
+            <p class="muted comments-empty">No comments yet.</p>
         {% endif %}
 
         {% if user_can_comment %}
-            <form class="comment-form" method="post" action="{{ comment_create_url }}" style="margin-top: 12px;">
+            <form class="comment-form"
+                  method="post"
+                  action="{{ comment_create_url }}"
+                  data-current-user-display="{{ request.user.author.display_name|default:request.user.username|default:'You' }}"
+                  style="margin-top: 12px;">
                 {% csrf_token %}
                 <input type="hidden" name="next" value="{{ current_path }}">
                 <p>
