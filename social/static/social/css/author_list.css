@@ -36,15 +36,6 @@ h1 {
   text-align: center;
 }
 
-.env-tag {
-  background: #e74c3c;
-  color: white;
-  font-size: 0.7em;
-  padding: 3px 8px;
-  border-radius: 4px;
-  margin-left: 10px;
-}
-
 .subtitle {
   color: #7f8c8d;
   margin-top: 8px;
