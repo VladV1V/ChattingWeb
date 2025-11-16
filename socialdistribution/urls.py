@@ -48,7 +48,7 @@ except Exception:
 urlpatterns = [
     path("admin/", admin.site.urls),
 
-    path("", home, name="home"),
+    # path("", home, name="home"),
 
     path('authors/', include('authors.urls')),
     path("", include("entries.urls")),

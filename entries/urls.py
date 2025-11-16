@@ -32,6 +32,12 @@ urlpatterns = [
         name="stream",
     ),
 
+    path(
+        "",
+        views.stream,
+        name="stream",
+    ),
+
     path('authors/<uuid:author_id>/entries/new/', views.create_entry, name='create_entry'),
 
 ]
