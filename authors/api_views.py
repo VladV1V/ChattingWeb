@@ -155,9 +155,10 @@ def author_post_comments(request, author_id, post_id):
             "contentType": comment.content_type,
             "published": comment.published.isoformat(),
             "object": comment.entry,
+            "entry": comment.entry,
             "author": build_author_payload(comment.author),
         })
-    return JsonResponse({"type": "comments", "items": items, "count": len(items)})
+    return JsonResponse({"type": "comments", "items": items, "comments": items, "count": len(items)})
 
 
 @require_GET
@@ -187,7 +188,7 @@ def _handle_inbox_comment(target_author, data):
     author_data = data["author"]
     remote_author = _get_or_create_remote_author(author_data)
 
-    entry_fqid = data.get("entry")
+    entry_fqid = data.get("entry") or data.get("object")
 
     published_dt = parse_datetime(data.get("published")) if data.get("published") else timezone.now()
 
