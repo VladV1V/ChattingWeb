@@ -113,12 +113,12 @@ def follow_toggle(request, target_id):
 @login_required
 def list_entry_comments(request, author_serial, entry_serial):
     entry = svc.get_entry(author_serial, entry_serial)
-    entry_fqid = request.build_absolute_uri(entry.get_absolute_url())
+    _, entry_aliases = svc.entry_fqid_aliases(entry, request)
 
     if not svc.can_view_entry(request.user, entry):
         return HttpResponseForbidden("Not allowed to view comments for this entry.")
 
-    comments = Comment.objects.filter(entry=entry_fqid).order_by("published")
+    comments = Comment.objects.filter(entry__in=entry_aliases).order_by("published")
     return JsonResponse({
         "comments": [
             {
@@ -137,7 +137,7 @@ def list_entry_comments(request, author_serial, entry_serial):
 @login_required
 def create_entry_comment(request, author_serial, entry_serial):
     entry = svc.get_entry(author_serial, entry_serial)
-    entry_fqid = request.build_absolute_uri(entry.get_absolute_url())
+    entry_fqid, _ = svc.entry_fqid_aliases(entry, request)
 
     if not svc.can_comment_on(request.user, entry):
         # Non-AJAX → redirect with message; AJAX → 403 JSON
@@ -193,9 +193,9 @@ def list_entry_fqid_comments(request, entry_fqid):
 @login_required
 def list_entry_likes(request, author_serial, entry_serial):
     entry = svc.get_entry(author_serial, entry_serial)
-    entry_fqid = request.build_absolute_uri(entry.get_absolute_url())
+    _, entry_aliases = svc.entry_fqid_aliases(entry, request)
 
-    likes = Like.objects.filter(object=entry_fqid).order_by("published")
+    likes = Like.objects.filter(object__in=entry_aliases).order_by("published")
     return JsonResponse({
         "likes": [
             {
@@ -213,7 +213,7 @@ def list_entry_likes(request, author_serial, entry_serial):
 @login_required
 def create_entry_like(request, author_serial, entry_serial):
     entry = svc.get_entry(author_serial, entry_serial)
-    entry_fqid = request.build_absolute_uri(entry.get_absolute_url())
+    entry_fqid, _ = svc.entry_fqid_aliases(entry, request)
 
     if not svc.can_like_entry(request.user, entry):
         if request.headers.get("x-requested-with") == "XMLHttpRequest":

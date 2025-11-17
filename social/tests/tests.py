@@ -1,4 +1,5 @@
 import uuid
+from unittest.mock import patch
 from django.test import TestCase
 from django.urls import reverse
 from django.contrib.auth.models import User
@@ -305,7 +306,7 @@ class TestSocialIntegration(TestCase):
         resp = self.client.post(url, {"comment": "Hello as friend"})
         self.assertIn(resp.status_code, [201, 302])  # 201 for AJAX, 302 for redirect
         # Check comment created (use FQID)
-        entry_fqid = "http://testserver" + self.entry.get_absolute_url()
+        entry_fqid = self.entry.fqid
         comments = Comment.objects.filter(entry=entry_fqid)
         self.assertEqual(comments.count(), 1)
         self.assertEqual(comments[0].comment, "Hello as friend")
@@ -346,7 +347,7 @@ class TestSocialIntegration(TestCase):
             self.assertIn(b"Already liked", resp2.content)
 
         # Check Like object exists (use FQID)
-        entry_fqid = "http://testserver" + self.entry.get_absolute_url()
+        entry_fqid = self.entry.fqid
         likes = Like.objects.filter(object=entry_fqid)
         self.assertEqual(likes.count(), 1)
         self.assertEqual(likes[0].author, self.authorB)
@@ -432,3 +433,59 @@ class TestSocialIntegration(TestCase):
         self.client.logout()
         resp2 = self.client.get(like_list_url)
         self.assertEqual(resp2.status_code, 302)
+
+    @patch("social.services._notify_like")
+    def test_like_remote_entry_notifies_origin(self, notify_like):
+        remote_author = Author.objects.create(
+            display_name="Remote",
+            host="https://remote/api",
+            url=f"https://remote/api/authors/{uuid.uuid4()}",
+            user=None,
+            is_approved=True,
+        )
+        remote_entry_fqid = f"https://remote/api/authors/{remote_author.id}/entries/{uuid.uuid4()}"
+        remote_entry = Entry.objects.create(
+            author=remote_author,
+            title="Remote Entry",
+            content="body",
+            visibility="PUBLIC",
+            fqid=remote_entry_fqid,
+        )
+
+        self.client.login(username="bob", password="pw")
+        like_url = reverse("social:create_entry_like", args=[str(remote_author.id), remote_entry.id])
+        resp = self.client.post(like_url)
+        self.assertIn(resp.status_code, [201, 302])
+
+        like = Like.objects.get(author=self.authorB, object=remote_entry_fqid)
+        notify_like.assert_called_once()
+        self.assertEqual(notify_like.call_args[0][0].object, remote_entry_fqid)
+        self.assertEqual(like.object, remote_entry_fqid)
+
+    @patch("social.services._notify_comment")
+    def test_comment_remote_entry_notifies_origin(self, notify_comment):
+        remote_author = Author.objects.create(
+            display_name="Remote",
+            host="https://remote/api",
+            url=f"https://remote/api/authors/{uuid.uuid4()}",
+            user=None,
+            is_approved=True,
+        )
+        remote_entry_fqid = f"https://remote/api/authors/{remote_author.id}/entries/{uuid.uuid4()}"
+        remote_entry = Entry.objects.create(
+            author=remote_author,
+            title="Remote Entry",
+            content="body",
+            visibility="PUBLIC",
+            fqid=remote_entry_fqid,
+        )
+
+        self.client.login(username="bob", password="pw")
+        comment_url = reverse("social:create_entry_comment", args=[str(remote_author.id), remote_entry.id])
+        resp = self.client.post(comment_url, {"comment": "Great post"})
+        self.assertIn(resp.status_code, [201, 302])
+
+        comment = Comment.objects.get(author=self.authorB, entry=remote_entry_fqid)
+        notify_comment.assert_called_once()
+        self.assertEqual(notify_comment.call_args[0][0].entry, remote_entry_fqid)
+        self.assertEqual(comment.entry, remote_entry_fqid)

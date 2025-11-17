@@ -44,7 +44,7 @@ def api_create_entry_comment(request, author_serial, entry_serial):
         return Response({"detail": "Comment cannot be empty."}, status=400)
 
     me_author = svc.get_author_for_user(request.user)
-    entry_fqid = request.build_absolute_uri(entry.get_absolute_url())
+    entry_fqid, _ = svc.entry_fqid_aliases(entry, request)
     svc.add_comment(request=request, me_author=me_author, entry_fqid=entry_fqid, text=text)
     return Response(status=201)
 
@@ -61,10 +61,10 @@ def api_create_entry_comment(request, author_serial, entry_serial):
 @api_view(["GET"])
 def api_list_entry_comments(request, author_serial, entry_serial):
     entry = svc.get_entry(author_serial, entry_serial)
-    entry_fqid = request.build_absolute_uri(entry.get_absolute_url())
     if not svc.can_view_entry(request.user, entry):
         return Response({"detail": "Not allowed."}, status=403)
-    comments = Comment.objects.filter(entry=entry_fqid).order_by("published")
+    _, entry_aliases = svc.entry_fqid_aliases(entry, request)
+    comments = Comment.objects.filter(entry__in=entry_aliases).order_by("published")
     data = [
         {
             "id": c.id,
@@ -91,8 +91,8 @@ def api_list_entry_comments(request, author_serial, entry_serial):
 @api_view(["GET"])
 def api_list_entry_likes(request, author_serial, entry_serial):
     entry = svc.get_entry(author_serial, entry_serial)
-    entry_fqid = request.build_absolute_uri(entry.get_absolute_url())
-    likes = Like.objects.filter(object=entry_fqid).order_by("published")
+    _, entry_aliases = svc.entry_fqid_aliases(entry, request)
+    likes = Like.objects.filter(object__in=entry_aliases).order_by("published")
     data = [
         {
             "id": l.id,
@@ -121,8 +121,8 @@ def api_create_entry_like(request, author_serial, entry_serial):
     if not svc.can_like_entry(request.user, entry):
         return Response({"detail": "Not allowed."}, status=403)
     me_author = svc.get_author_for_user(request.user)
-    entry_fqid = request.build_absolute_uri(entry.get_absolute_url())
-    created = svc.add_like(request=request, me_author=me_author, entry_fqid=entry_fqid)
+    entry_fqid, _ = svc.entry_fqid_aliases(entry, request)
+    created = svc.add_like(request=request, me_author=me_author, object_fqid=entry_fqid)
     return Response(status=201 if created else 200)
 
 

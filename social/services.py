@@ -31,6 +31,17 @@ def _fq(*, origin: str, path: str) -> str:
     # join origin with path like "likes/<uuid>"
     return f"{origin}/{path.lstrip('/')}"
 
+def entry_fqid_aliases(entry, request=None):
+    local_url = None
+    if request is not None:
+        local_url = request.build_absolute_uri(entry.get_absolute_url())
+    canonical = getattr(entry, "fqid", None) or local_url
+    aliases = []
+    for value in (canonical, local_url):
+        if value and value not in aliases:
+            aliases.append(value)
+    return canonical, aliases
+
 def get_author_for_user(user):
     return get_object_or_404(Author, user=user)
 
