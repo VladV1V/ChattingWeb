@@ -39,6 +39,7 @@ def make_author(username="user", serial=None, password="pw", is_staff=True):
     )
     return user, author, serial
 
+# The following tests were revised with ChatGPT, OpenAI, "How do I refine these tests so I cover all the user stories of visibility", 2025-11-12
 
 class EntriesFlowTests(TestCase):
     def setUp(self):
@@ -46,6 +47,7 @@ class EntriesFlowTests(TestCase):
         self.client.login(username="user", password="pw")
 
     def test_make_public(self):
+        """As an author, I want to be able to make my entries "public", so that everyone can see them."""
         url = reverse("entries:create", args=[self.serial])
         resp = self.client.post(url, {"title": "Public", "content": "Hello", "visibility": PUBLIC})
         self.assertEqual(resp.status_code, 302)
@@ -59,6 +61,7 @@ class EntriesFlowTests(TestCase):
         self.assertEqual(resp2.status_code, 200)
 
     def test_view_unlisted_link(self):
+        """As an author, I want to be able to make my entries "unlisted," so that my followers see them, and anyone with the link can also see them."""
         url = reverse("entries:create", args=[self.serial])
         resp = self.client.post(url, {"title": "unlisted", "content": "Hello", "visibility": UNLISTED})
         self.assertEqual(resp.status_code, 302)
@@ -70,6 +73,7 @@ class EntriesFlowTests(TestCase):
         self.assertEqual(resp2.status_code, 200)
 
     def test_view_unlisted_follow(self):
+        """As an author, I want to be able to make my entries "unlisted," so that my followers see them, and anyone with the link can also see them."""
         url = reverse("entries:create", args=[self.serial])
         resp = self.client.post(url, {"title": "unlisted", "content": "Hello", "visibility": UNLISTED})
         self.assertEqual(resp.status_code, 302)
@@ -84,6 +88,7 @@ class EntriesFlowTests(TestCase):
         self.assertEqual(resp2.status_code, 200)
 
     def test_view_not_friends(self):
+        """As an author, I want to be able to make my entries "friends-only," so that I don't have to worry about people I don't know seeing them."""
         url = reverse("entries:create", args=[self.serial])
         resp = self.client.post(url, {"title": "unlisted", "content": "Hello", "visibility": FRIENDS})
         self.assertEqual(resp.status_code, 302)
@@ -97,6 +102,7 @@ class EntriesFlowTests(TestCase):
         self.assertEqual(resp2.status_code, 404)
 
     def test_view_friends(self):
+        """AAs an author, I want my friends to see my friends-only, unlisted, and public entries in their stream."""
         url = reverse("entries:create", args=[self.serial])
         resp = self.client.post(url, {"title": "unlisted", "content": "Hello", "visibility": FRIENDS})
         self.assertEqual(resp.status_code, 302)
@@ -112,6 +118,7 @@ class EntriesFlowTests(TestCase):
         self.assertEqual(resp2.status_code, 200)
 
     def test_view_one_follow(self):
+        """As an author, I want my friends to see my friends-only, unlisted, and public entries in their stream."""
         url = reverse("entries:create", args=[self.serial])
         resp = self.client.post(url, {"title": "unlisted", "content": "Hello", "visibility": FRIENDS})
         self.assertEqual(resp.status_code, 302)
@@ -126,6 +133,7 @@ class EntriesFlowTests(TestCase):
         self.assertEqual(resp2.status_code, 404)
 
     def test_stream_view(self):
+        """As an author, I want anyone following me to see my unlisted and public entries in their stream."""
         u1, a1, s1 = make_author(username="tester",password="test1432", is_staff=False)
         self.client.logout()
         self.client.login(username="tester", password="test1432")
@@ -145,6 +153,7 @@ class EntriesFlowTests(TestCase):
         self.assertIn("friends", html)
 
     def test_stream_view_not_friends(self):
+        """As an author, I want anyone following me to see my unlisted and public entries in their stream."""
         u1, a1, s1 = make_author(username="tester",password="test1432", is_staff=False)
         self.client.logout()
         self.client.login(username="tester", password="test1432")
@@ -162,6 +171,7 @@ class EntriesFlowTests(TestCase):
         self.assertNotIn("friends", html)
 
     def test_steam_view_not_follow(self):
+        """As an author, I want anyone following me to see my unlisted and public entries in their stream."""
         u1, a1, s1 = make_author(username="tester",password="test1432", is_staff=False)
         self.client.logout()
         self.client.login(username="tester", password="test1432")
@@ -178,6 +188,8 @@ class EntriesFlowTests(TestCase):
         self.assertNotIn("friends", html)
     
     def test_logged_out_link(self):
+        """ As an author, I want everyone to see my public entries in their stream.
+As an author, I want everyone to be able to see my public and unlisted entries, if they have a link to it."""
         public = Entry.objects.create(author=self.author, title="public", content="test", visibility=PUBLIC)
         unlisted = Entry.objects.create(author=self.author, title="unlisted", content="test", visibility=UNLISTED)
         self.client.logout()
@@ -195,6 +207,7 @@ class EntriesFlowTests(TestCase):
         self.assertIn("unlisted", html)
 
     def test_creator_can_view_own_entries(self):
+        """As an author, entries I create should always be visible to me until they are deleted, so I can find them to edit them or review them or get the link or whatever I want to do with them."""
         url = reverse("entries:create", args=[self.serial])
         for v in [PUBLIC, UNLISTED, FRIENDS]:
             self.client.post(url, {"title": f"mine-{v}", "content": "x", "visibility": v})
@@ -209,6 +222,7 @@ class EntriesFlowTests(TestCase):
 
 
     def test_admin_can_view_deleted_entry(self):
+        """As an author, I don't want anyone except the node admin to see my deleted entries."""
         entry = Entry.objects.create(author=self.author, title="deladmin", content="x", visibility=PUBLIC)
         entry.status = DELETED
         entry.save()
@@ -222,6 +236,8 @@ class EntriesFlowTests(TestCase):
         self.assertEqual(resp.status_code, 200)
 
     def test_unlisted_link_visible_without_follow(self):
+        """As an author, I want everyone to see my public entries in their stream.
+As an author, I want everyone to be able to see my public and unlisted entries, if they have a link to it."""
         entry = Entry.objects.create(author=self.author, title="unl-link", content="x", visibility=UNLISTED)
         self.client.logout()
 
@@ -231,6 +247,8 @@ class EntriesFlowTests(TestCase):
         self.assertIn("unl-link", resp.content.decode())
 
     def test_friends_only_not_visible_by_link(self):
+        """As an author, I want everyone to see my public entries in their stream.
+As an author, I want everyone to be able to see my public and unlisted entries, if they have a link to it."""
         entry = Entry.objects.create(author=self.author, title="fr-link", content="x", visibility=FRIENDS)
         self.client.logout()
 
@@ -239,6 +257,7 @@ class EntriesFlowTests(TestCase):
         self.assertEqual(resp.status_code, 404)
 
     def test_follower_sees_unlisted_but_not_friends_in_stream(self):
+        """As an author, I want anyone following me to see my unlisted and public entries in their stream."""
         u1, a1, s1 = make_author(username="viewer1", password="pw4", is_staff=False)
         Follow.objects.create(from_author=a1, to_author=self.author, status="approved")
 
@@ -258,6 +277,7 @@ class EntriesFlowTests(TestCase):
         self.assertNotIn("fr2", html)
 
     def test_mutual_follow_sees_friends_in_stream(self):
+        """As an author, I want my friends to see my friends-only, unlisted, and public entries in their stream."""
         u1, a1, s1 = make_author(username="viewer2", password="pw5", is_staff=False)
         Follow.objects.create(from_author=a1, to_author=self.author, status="approved")
         Follow.objects.create(from_author=self.author, to_author=a1, status="approved")

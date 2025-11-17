@@ -37,6 +37,8 @@ def make_author(username="user", serial=None, password="pw", is_staff=True):
     )
     return user, author, serial
 
+# The following tests were revised with ChatGPT, OpenAI, "How do I refine these tests so I cover all the user stories of authors with entries", 2025-11-12
+
 class AuthorEntriesTest(TestCase):
 
     def setUp(self):
@@ -44,6 +46,7 @@ class AuthorEntriesTest(TestCase):
         self.client.login(username="user", password="pw")
 
     def test_show_public(self):
+        """As an author, I want my profile page to show my public entries (most recent first), so they can decide if they want to follow me."""
         prof_url = reverse("authors:author_profile", args=[self.serial])
         e = Entry.objects.create(author=self.author, title="Mine", content="x", visibility="PUBLIC")
         e2 = Entry.objects.create(author=self.author, title="second", content="test", visibility="PUBLIC")
@@ -53,6 +56,7 @@ class AuthorEntriesTest(TestCase):
         self.assertContains(resp, e2.title)
 
     def test_entry_order(self):
+        """As an author, I want my profile page to show my public entries (most recent first), so they can decide if they want to follow me."""
         prof_url = reverse("authors:author_profile", args=[self.serial])
         e = Entry.objects.create(author=self.author, title="Older", content="x", visibility="PUBLIC")
         e2 = Entry.objects.create(author=self.author, title="Newer", content="test", visibility="PUBLIC")
@@ -64,6 +68,7 @@ class AuthorEntriesTest(TestCase):
         self.assertLess(newer_position, older_position)
 
     def test_not_suppose_to_show(self):
+        """As an author, I want my profile page to show my public entries (most recent first), so they can decide if they want to follow me."""
         prof_url = reverse("authors:author_profile", args=[self.serial])
         e = Entry.objects.create(author=self.author, title="Mine", content="x", visibility="DELETED", is_deleted=True)
 

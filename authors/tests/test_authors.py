@@ -47,6 +47,7 @@ class AuthorTest(TestCase):
         self.client.login(username="user", password="pw")
 
     def test_author_url_consistent(self):
+        """As an author, I want a consistent identity per node, so that URLs to me/my entries are predictable and don't stop working."""
         prof_url = reverse("authors:author_profile", args=[self.serial])
         before = self.client.get(prof_url)
         self.assertEqual(before.status_code, 200)
@@ -59,6 +60,7 @@ class AuthorTest(TestCase):
         self.assertEqual(after.status_code, 200)
 
     def test_delete_author(self):
+        """As an author, I want a consistent identity per node, so that URLs to me/my entries are predictable and don't stop working."""
         prof_url = reverse("authors:author_profile", args=[self.serial])
         before = self.client.get(prof_url)
         self.assertEqual(before.status_code, 200)
@@ -69,6 +71,7 @@ class AuthorTest(TestCase):
         self.assertEqual(after.status_code, 404)
     
     def test_multiple_author(self):
+        """As a node admin, I want to host multiple authors on my node, so I can have a friendly online community."""
         u1, a1, s1 = make_author("bobby")
         u2, a2, s2 = make_author("timmy")
 
@@ -84,6 +87,7 @@ class AuthorTest(TestCase):
         self.assertEqual(resp2.status_code, 200)
 
     def test_author_profile_page(self):
+        """As an author, I want a public page with my profile information, so that I can link people to it."""
         prof_url = reverse("authors:author_profile", args=[self.serial])
         self.client.logout()
         resp = self.client.get(prof_url)
@@ -91,6 +95,7 @@ class AuthorTest(TestCase):
         self.assertEqual(resp.status_code, 200)
 
     def test_nonexisting_author(self):
+        """As an author, I want a consistent identity per node, so that URLs to me/my entries are predictable and don't stop working."""
         id = str(uuid.uuid4())
         prof_url = reverse("authors:author_profile", args=[id])
         self.client.logout()
@@ -99,6 +104,7 @@ class AuthorTest(TestCase):
         self.assertEqual(resp.status_code, 404)
 
     def test_edit_profile(self):
+        """As an author, I want to be able to edit my profile: name, description, picture, and GitHub."""
         prof_url = reverse("authors:author_profile", args=[self.serial])
         before = self.client.get(prof_url)
         self.assertEqual(before.status_code, 200)
@@ -118,6 +124,7 @@ class AuthorTest(TestCase):
         self.assertEqual(self.author.github, "https://github.com/tester")
 
     def test_cant_edit_profile(self):
+        """As an author, I want to be able to edit my profile: name, description, picture, and GitHub."""
         other_user, other_author, other_serial = make_author(username="intruder", is_staff=False)
 
 
@@ -141,12 +148,14 @@ class AuthorTest(TestCase):
         self.assertNotEqual(self.author.github, "intruderGH")
 
     def test_author_can_edit_profile(self):
+        """As an author, I want to be able to edit my profile: name, description, picture, and GitHub."""
         edit_url = reverse("authors:edit_profile", args=[self.serial])
         resp = self.client.get(edit_url)
 
         self.assertEqual(resp.status_code, 200)
 
     def test_logged_out_cant_edit(self):
+        """As an author, I want to be able to edit my profile: name, description, picture, and GitHub."""
         self.client.logout()
         edit_url = reverse("authors:edit_profile", args=[self.serial])
         resp = self.client.get(edit_url)
@@ -154,6 +163,7 @@ class AuthorTest(TestCase):
         self.assertEqual(resp.status_code, 302)
 
     def test_profile_displays_author_info(self):
+        """As an author, I want my profile page to show my public entries (most recent first), so they can decide if they want to follow me."""
         self.author.display_name = "Tester"
         self.author.bio = "testing"
         self.author.profile_image = "https://example.com/me.png"
@@ -170,6 +180,7 @@ class AuthorTest(TestCase):
         self.assertIn("https://github.com/tester", html)
 
     def test_edit_profile_form_fields(self):
+        """As an author, I want to be able to edit my profile: name, description, picture, and GitHub."""
         edit_url = reverse("authors:edit_profile", args=[self.serial])
         resp = self.client.get(edit_url)
         html = resp.content.decode()
@@ -180,6 +191,7 @@ class AuthorTest(TestCase):
         self.assertIn("name=\"github\"", html)
     
     def test_changing_username_keeps_profile_url_valid(self):
+        """As an author, I want to be able to edit my profile: name, description, picture, and GitHub."""
         prof_url = reverse("authors:author_profile", args=[self.serial])
 
         resp1 = self.client.get(prof_url)
@@ -192,11 +204,13 @@ class AuthorTest(TestCase):
         self.assertEqual(resp2.status_code, 200)
 
     def test_profile_page_with_no_entries(self):
+        """As an author, I want a public page with my profile information, so that I can link people to it."""
         prof_url = reverse("authors:author_profile", args=[self.serial])
         resp = self.client.get(prof_url)
         self.assertEqual(resp.status_code, 200)
     
     def test_edit_profile_invalid_data_shows_errors(self):
+        """As an author, I want to be able to edit my profile: name, description, picture, and GitHub."""
         edit_url = reverse("authors:edit_profile", args=[self.serial])
 
         resp = self.client.post(edit_url, {

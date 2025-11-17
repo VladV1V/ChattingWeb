@@ -21,6 +21,7 @@ class TestSocialIntegration(TestCase):
         self.entry_id = self.entry.id
 
     def test_follow_flow_and_friending(self):
+        """As an author, I want to follow local authors, so that I can see their entries. """
         # kmiao follows bob
         self.client.login(username="kmiao", password="pw")
         follow_url = reverse("social:follow-request", args=[str(self.authorA.id), str(self.authorB.id)])
@@ -56,6 +57,7 @@ class TestSocialIntegration(TestCase):
         self.assertTrue(is_friend(self.authorB, self.authorA))
 
     def test_deny_one_follow_request(self):
+        """As an author, I want to be able to approve or deny other authors following me, so that I don't get followed by people I don't like."""
         # kmiao follows bob
         self.client.login(username="kmiao", password="pw")
         follow_url = reverse("social:follow-request", args=[str(self.authorA.id), str(self.authorB.id)])
@@ -91,6 +93,7 @@ class TestSocialIntegration(TestCase):
         self.assertFalse(is_friend(self.authorB, self.authorA))
 
     def test_deny_both_follow_request(self):
+        """As an author, I want to be able to approve or deny other authors following me, so that I don't get followed by people I don't like."""
         # kmiao follows bob
         self.client.login(username="kmiao", password="pw")
         follow_url = reverse("social:follow-request", args=[str(self.authorA.id), str(self.authorB.id)])
@@ -126,6 +129,7 @@ class TestSocialIntegration(TestCase):
         self.assertFalse(is_friend(self.authorB, self.authorA))
 
     def test_cannot_deny_other_follow_request(self):
+        """As an author, I want to be able to approve or deny other authors following me, so that I don't get followed by people I don't like."""
         self.client.login(username="kmiao", password="pw")
         follow_url = reverse("social:follow-request", args=[str(self.authorA.id), str(self.authorB.id)])
         resp = self.client.post(follow_url)
@@ -140,6 +144,7 @@ class TestSocialIntegration(TestCase):
         self.assertEqual(resp.status_code, 403)
 
     def test_follow_request_visible(self):
+        """As an author, I want to know if I have "follow requests," so I can approve them."""
         self.client.login(username="kmiao", password="pw")
         follow_url = reverse("social:follow-request", args=[str(self.authorA.id), str(self.authorB.id)])
         resp = self.client.post(follow_url)
@@ -158,6 +163,7 @@ class TestSocialIntegration(TestCase):
         self.assertIn("Deny", html)
 
     def test_checking_other_follow_reqeust(self):
+        """As an author, I want to know if I have "follow requests," so I can approve them."""
         self.client.login(username="kmiao", password="pw")
         follow_url = reverse("social:follow-request", args=[str(self.authorA.id), str(self.authorB.id)])
         resp = self.client.post(follow_url)
@@ -170,6 +176,7 @@ class TestSocialIntegration(TestCase):
         self.assertEqual(resp.status_code, 403)
 
     def test_unfollowing_someone(self):
+        """As an author, I want to unfollow authors I am following, so that I don't have to see their entries anymore."""
         # kmiao follows bob
         self.client.login(username="kmiao", password="pw")
         follow_url = reverse("social:follow-request", args=[str(self.authorA.id), str(self.authorB.id)])
@@ -214,12 +221,14 @@ class TestSocialIntegration(TestCase):
         self.assertFalse(is_friend(self.authorB, self.authorA))
 
     def test_unfollow_when_not_following(self):
+        """As an author, I want to unfollow authors I am following, so that I don't have to see their entries anymore."""
         self.client.login(username="kmiao", password="pw")
         unfollow_url = reverse("social:unfollow", args=[str(self.authorA.id), str(self.authorB.id)])
         resp = self.client.post(unfollow_url)
         self.assertEqual(resp.status_code, 400)
 
     def test_node_knows_who_follows_me_and_who_I_follow(self):
+        """As an author, my node will know about my followers, who I am following, and my friends, so that I don't have to keep track of it myself."""
         # kmiao follows bob
         self.client.login(username="kmiao", password="pw")
         follow_url = reverse("social:follow-request", args=[str(self.authorA.id), str(self.authorB.id)])
@@ -239,6 +248,7 @@ class TestSocialIntegration(TestCase):
         self.assertTrue(is_following(self.authorA, self.authorB))
 
     def test_node_update_after_change(self):
+        """As an author, my node will know about my followers, who I am following, and my friends, so that I don't have to keep track of it myself."""
         # kmiao follows bob
         self.client.login(username="kmiao", password="pw")
         follow_url = reverse("social:follow-request", args=[str(self.authorA.id), str(self.authorB.id)])
@@ -266,6 +276,7 @@ class TestSocialIntegration(TestCase):
         self.assertFalse(is_following(self.authorA, self.authorB))
 
     def test_comment_on_entry_permissions(self):
+        """ As an author, I want to comment on entries that I can access, so I can make a witty reply."""
         # As anonymous, cannot comment
         url = reverse("social:create_entry_comment", args=[str(self.authorA.id), self.entry_id])
         resp = self.client.post(url, {"comment": "Should fail"})
@@ -300,6 +311,7 @@ class TestSocialIntegration(TestCase):
         self.assertEqual(comments[0].comment, "Hello as friend")
 
     def test_like_entry_permissions_and_who_liked(self):
+        """As an author, I want to like entries that I can access, so I can show my appreciation."""
         # Like as anonymous should fail
         url = reverse("social:create_entry_like", args=[str(self.authorA.id), self.entry_id])
         resp = self.client.post(url)
@@ -348,6 +360,7 @@ class TestSocialIntegration(TestCase):
         self.assertTrue(any(like["author"] == self.authorB.url for like in data["likes"]))
 
     def test_like_on_public_entry(self):
+        """As an author, I want to like entries that I can access, so I can show my appreciation."""
         entry = Entry.objects.create(
             author=self.authorA,
             title="public",
@@ -360,6 +373,7 @@ class TestSocialIntegration(TestCase):
         self.assertIn(resp.status_code, [302, 403])
 
     def test_like_on_comment(self):
+        """- As an author, I want to like comments that I can access, so I can show my appreciation."""
         entry = Entry.objects.create(
             author=self.authorA,
             title="friends",
@@ -397,6 +411,8 @@ class TestSocialIntegration(TestCase):
         self.assertEqual(resp2.status_code, 302)
 
     def test_see_likes_with_link(self):
+        """As an author, when someone sends me a public entry I want to see the likes, so I can tell if it's good or not."""
+        """As an author, comments on my friends-only entries are visible only to my friends and the comment's author."""
         entry = Entry.objects.create(
             author=self.authorA,
             title="public",
