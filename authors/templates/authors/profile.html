@@ -56,7 +56,9 @@
 </div>
 
 {% for post in posts %}
-<a href="{% url 'entries:detail' author_id=author.id entry_id=post.id %}" class="post-link">
+<a href="{% url 'entries:detail' author_id=author.id entry_id=post.id %}"
+   class="post-link"
+   style="text-decoration: none; color: inherit;">
     <div class="post">
         <h3>{{ post.title|default:"Untitled" }}</h3>
         <p>{{ post.content|truncatewords:30 }}</p>
@@ -66,6 +68,7 @@
 {% empty %}
     <p>No visible posts.</p>
 {% endfor %}
+
 
 
 {% endblock %}
