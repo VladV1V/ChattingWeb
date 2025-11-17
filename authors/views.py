@@ -43,10 +43,8 @@ def edit_profile(request, author_id):
 def profile_view(request, author_id):
     author = get_object_or_404(Author, id=author_id)
 
-
-    print("profile view for:", author.id, "author.user =", author.user)
-    print("debug")
-    fetch_remote_posts(author)
+    if author.user is None:
+        fetch_remote_posts(author)
 
     # Get all entries by this author (including deleted ones)
     all_entries = Entry.objects.filter(author=author , is_deleted=False).order_by('-published_at')
@@ -183,6 +181,7 @@ def fetch_remote_author(request):
                 return redirect('authors:find_remote_author_page')
 
             try:
+                # Try to update existing author first
                 try:
                     author = Author.objects.get(id=author_uuid)
                     print(f"Found existing author: {author.id}")

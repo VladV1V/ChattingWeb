@@ -202,7 +202,7 @@ def build_comment_object(comment):
         "comment": comment.comment,
         "contentType": comment.content_type,
         "published": comment.published.isoformat(),
-        "entry": comment.entry,
+        "object": comment.entry,
         "author": build_author_payload(comment.author),
     }
 
@@ -246,21 +246,8 @@ def fetch_remote_posts(author):
     author_serial = get_author_serial(author)
     url = f"{api_root}/authors/{author_serial}/posts/"
 
-    print("remote posts called:", author.id)
-    print("fetch URL:", url)
-
-    remote_node = get_remote_node_for_url(url)
-
     try:
-        r = requests.get(
-            url,
-            headers={"Accept": "application/json"},
-            timeout=5,
-            auth=HTTPBasicAuth(remote_node.username, remote_node.password) if remote_node else None
-        )
-
-        print("response status:", r.status_code)
-
+        r = requests.get(url, headers={"Accept": "application/json"}, timeout=5)
         if r.status_code != 200:
             return
 
@@ -271,7 +258,6 @@ def fetch_remote_posts(author):
             post_id = item.get("id")
             if not post_id:
                 continue
-
             Entry.objects.update_or_create(
                 id=post_id,
                 defaults={
@@ -283,7 +269,5 @@ def fetch_remote_posts(author):
                     "visibility": item.get("visibility", "PUBLIC"),
                 }
             )
-
-    except Exception as e:
-        print("errpr:", e)
+    except Exception:
         pass
