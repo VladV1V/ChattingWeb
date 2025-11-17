@@ -252,7 +252,7 @@ def _inbox_for_object(object_fqid):
         return None
     local_root = getattr(settings, "LOCAL_API_ROOT", "").rstrip("/")
     if local_root and object_fqid.startswith(local_root):
-        return None
+        pass
     
     if "/comments/" in object_fqid:
         comment = Comment.objects.filter(id=object_fqid).first()
