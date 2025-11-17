@@ -121,7 +121,6 @@ def _handle_inbox_comment(target_author, data):
     remote_author = _get_or_create_remote_author(author_data)
 
     entry_fqid = data.get("entry")
-    entry_obj = Entry.objects.filter(fqid=entry_fqid).first()
 
     published_dt = parse_datetime(data.get("published")) if data.get("published") else timezone.now()
 
@@ -133,7 +132,7 @@ def _handle_inbox_comment(target_author, data):
             "comment": data.get("comment", ""),
             "content_type": data.get("contentType", "text/plain"),
             "published": published_dt,
-            "entry": entry_obj,
+            "entry": entry_fqid,
         },
     )
 
