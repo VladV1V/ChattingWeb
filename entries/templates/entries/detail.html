@@ -5,9 +5,13 @@
 {% load static %}
 {% block content %}
 
-<div id="loading" style="text-align:center; padding:20px;">
+
+<!--The following 4 lines are revised from OpenAI, ChatGPT5, "how to create a loading icon for web page? Django", Accessed 17-Nov-2025 -->
+<!--While the web page waits for the entry's image to load, it displays 'Loading...' on the screen-->
+<div id="loading" style="text-align:center">
     <p>Loading…</p>
 </div>
+<!--This wrapper div contains all the page content, which remains hidden initially, while the entry image loads-->
 <div id="entry-content" style="display:none;">
 
 <link rel="stylesheet" href="{% static 'social/css/detail.css' %}">
@@ -189,32 +193,46 @@
 
 
 
-
+<!--The following <script> lines are revised from OpenAI, ChatGPT5, conversation starting with: "how to create a loading icon for web page? Django", Accessed 17-Nov-2025-->
+<!-- Some comments below are revised from VSCode, Copilot, Accessed 17-Nov-2025 -->
 <script>
+
+    // Function that returns a promise which resolves when the image is loaded
     function waitForImage(img) {
         return new Promise(resolve => {
+
+            // If there's no image in the entry, resolve immediately
             if (!img) {
-                resolve(); // No image in post → resolve instantly
+                resolve(); 
                 return;
             }
 
+            // If the image is already loaded (from cache), resolve immediately
             if (img.complete) {
-                resolve(); // Already cached and loaded
+                resolve(); 
                 return;
             }
 
+            // Set up event listeners to resolve the promise when the image loads or fails to load
+            // This ensures the page will show even if the image fails to load
             img.onload = () => resolve();
-            img.onerror = () => resolve(); // Still show page even if image fails
+            img.onerror = () => resolve(); 
         });
     }
 
+    // When the DOM is fully loaded, wait for the image to load before showing content
+    // and hiding the loading indicator
     document.addEventListener("DOMContentLoaded", async () => {
+
+        // Get references to the loading indicator, content wrapper, and post image
         const loader = document.getElementById("loading");
         const contentWrapper = document.getElementById("entry-content");
         const postImage = document.querySelector("article img");
 
+        // Wait for the image to load
         await waitForImage(postImage);
 
+        // Hide the loading indicator and show the content
         loader.style.display = "none";
         contentWrapper.style.display = "block";
     });

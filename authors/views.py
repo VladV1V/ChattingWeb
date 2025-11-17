@@ -181,7 +181,6 @@ def fetch_remote_author(request):
                 return redirect('authors:find_remote_author_page')
 
             try:
-                # Try to update existing author first
                 try:
                     author = Author.objects.get(id=author_uuid)
                     print(f"Found existing author: {author.id}")
