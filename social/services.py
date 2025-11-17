@@ -52,8 +52,10 @@ def get_entry(author_serial, entry_serial):
 
 
 def can_view_entry(user, entry):
-    if entry.visibility == "UNLISTED" and entry.author_id != user.id:
-        return False
+    if entry.visibility == "UNLISTED":
+        # Allow only the owner
+        me = getattr(user, "author", None)
+        return me is not None and me.id == entry.author_id
     if getattr(entry, "is_deleted", False) or entry.visibility == "DELETED":
         return user.is_authenticated and (user.is_staff or user == entry.author.user)
     if entry.visibility in ("PUBLIC"):
