@@ -294,6 +294,8 @@ def _notify_like(like):
         result = send_to_remote_inbox(inbox_url, payload)
         sent_any = sent_any or result
 
+    _fan_out_like_to_followers(like, payload)
+
 
 # This code was revised using ChatGPT5, "How do I ensure my comment is notifying about new comment?",Accessed 2-11-2025
 
@@ -386,6 +388,21 @@ def _remote_follower_inboxes(object_fqid):
         if inbox:
             inboxes.append(inbox)
     return inboxes
+
+
+def _fan_out_like_to_followers(like, payload=None):
+    if not like:
+        return
+    inboxes = _remote_follower_inboxes(like.object)
+    if not inboxes:
+        return
+    payload = payload or build_like_object(like)
+    seen = set()
+    for inbox_url in inboxes:
+        if not inbox_url or inbox_url in seen:
+            continue
+        seen.add(inbox_url)
+        send_to_remote_inbox(inbox_url, payload)
 
 
 def sync_remote_author_entries(author):

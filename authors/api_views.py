@@ -232,7 +232,7 @@ def _handle_inbox_like(target_author, data):
     like_id = data.get("id") or data.get("url") or object_fqid
     Like.objects.filter(author=remote_author, object=object_fqid).exclude(id=like_id).delete()
 
-    Like.objects.update_or_create(
+    like, _ = Like.objects.update_or_create(
         id=like_id,
         defaults={
             "author": remote_author,
@@ -241,6 +241,12 @@ def _handle_inbox_like(target_author, data):
             "object": object_fqid, 
         },
     )
+
+    try:
+        from social import services as social_services
+        social_services._fan_out_like_to_followers(like)
+    except Exception:
+        pass
 
 
 
