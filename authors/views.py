@@ -43,36 +43,11 @@ def edit_profile(request, author_id):
 def profile_view(request, author_id):
     author = get_object_or_404(Author, id=author_id)
 
-
-    # The following request is revised from ChatGPT5, "How do I ensure old posts are shown?", Accessed 14-11-2025
     if author.user is None:
         try:
-            api_root = get_author_api_root(author)
-            serial = get_author_serial(author)
-
-            if api_root and serial:
-                posts_url = f"{api_root}/authors/{serial}/posts/"
-                remote_node = get_remote_node_for_url(posts_url)
-
-                r = requests.get(
-                    posts_url,
-                    headers={"Accept": "application/json"},
-                    auth=HTTPBasicAuth(remote_node.username, remote_node.password),
-                    timeout=10
-                )
-
-                if r.status_code == 200:
-                    data = r.json()
-                    items = data.get("items", [])
-                    for post_json in items:
-                        try:
-                            entry = svc.build_entry_from_json(post_json, author)
-                            entry.save()
-                        except Exception as e:
-                            print("Error saving remote post:", e)
-
-        except Exception as e:
-            print("Error fetching remote posts:", e)
+            svc.sync_remote_author_entries(author)
+        except Exception as exc:
+            print(f"Error syncing remote author {author.id}: {exc}")
 
     # Get all entries by this author (including deleted ones)
     all_entries = Entry.objects.filter(author=author , is_deleted=False).order_by('-published_at')
