@@ -543,6 +543,6 @@ def _pull_remote_comment_likes(comment_fqid, node):
                 "author": remote_author,
                 "author_fqid": author_data.get("id", author_data.get("url", "")),
                 "published": published_dt,
-                "object": like_data.get("object", comment_fqid),
+                "object": comment_fqid,
             },
         )
