@@ -1,23 +1,24 @@
 {% extends "social/navbar.html" %}
-{% block content %}
 {% load static %}
-<html>
+
+{% block content %}
 <link rel="stylesheet" href="{% static 'social/css/edit.css' %}">
-<head>
-    <meta charset="utf-8">
-    <title>Edit Entry</title></head>
-<body>
-<h1>Edit Entry</h1>
-<form method="post" enctype="multipart/form-data">
-    {% csrf_token %}
-    <label>
-        <input type="checkbox" name="markdown">
-        Format as Markdown
-    </label>
-    {{ form.as_p }}
-    <button type="submit">Save changes</button>
-</form>
-<p><a href="{{ entry.get_absolute_url }}">Back</a></p>
-</body>
-</html>
+
+<div class="edit-entry-page">
+  <h1>Edit Entry</h1>
+
+  <form method="post" enctype="multipart/form-data" class="edit-entry-form">
+      {% csrf_token %}
+      <label class="markdown-toggle">
+          <input type="checkbox" name="markdown">
+          Format as Markdown
+      </label>
+
+      {{ form.as_p }}
+
+      <button type="submit" class="btn">Save changes</button>
+  </form>
+
+  <p><a href="{{ entry.get_absolute_url }}">Back</a></p>
+</div>
 {% endblock %}

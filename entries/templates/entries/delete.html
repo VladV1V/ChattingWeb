@@ -1,15 +1,15 @@
 {% extends "social/navbar.html" %}
+
 {% block content %}
-<html>
-<head><meta charset="utf-8"><title>Delete Entry</title></head>
-<body>
+<div class="delete-entry-page">
   <h1>Delete “{{ entry.title }}”</h1>
   <p>This will hide it from normal views (soft-delete). Continue?</p>
+
   <form method="post">
     {% csrf_token %}
-    <button type="submit">Yes, delete</button>
+    <button type="submit" class="btn">Yes, delete</button>
   </form>
+
   <p><a href="{{ entry.get_absolute_url }}">Cancel</a></p>
-</body>
-</html>
+</div>
 {% endblock %}

@@ -56,18 +56,28 @@
     font-weight: 500;
 }
 
+/* Hover color changed to red (same as env-tag) */
 .navbar-nav li a:hover {
-    color: #3498db;
+    color: #e74c3c;
 }
+
 
 .logout-btn {
     background: none;
     border: none;
-    color: #ecf0f1;
+    color: #ecf0f1;      /* same as links */
     cursor: pointer;
     font: inherit;
     padding: 0;
+    text-decoration: none; /* remove button styling */
+    font-weight: 500;
 }
+
+.logout-btn:hover {
+    color: #e74c3c;       /* red highlight */
+    text-decoration: underline; /* like anchor links */
+}
+
 
 /* Hamburger */
 .hamburger {
@@ -108,8 +118,23 @@
         left: 0;
     }
 
-    .navbar-nav li a,
-    .navbar-nav li .logout-btn {
-        font-size: 1.1rem;
-    }
+    
+.navbar-nav li a {
+    position: relative;
+}
+
+.navbar-nav li a:hover {
+    color: #e74c3c;
+}
+
+.navbar-nav li a:hover::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    bottom: -3px;
+    height: 2px;
+    width: 100%;
+    background: #e74c3c;
+}
+
 }

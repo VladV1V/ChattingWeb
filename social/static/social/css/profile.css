@@ -98,11 +98,12 @@ body {
   text-decoration: none;
 }
 
-form {
+/* Scoped form styles so they don't affect navbar */
+.container form {
   display: inline;
 }
 
-form button {
+.container form button {
   background-color: #3498db;
   color: white;
   border: none;
@@ -114,7 +115,7 @@ form button {
   transition: background-color 0.2s;
 }
 
-form button:hover {
+.container form button:hover {
   background-color: #2980b9;
 }
 
