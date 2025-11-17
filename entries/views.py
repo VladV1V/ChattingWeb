@@ -339,9 +339,9 @@ def notify_all_nodes_of_deletion(entry):
     
     for node in remote_nodes:
         author_path = entry.author.url.split('/authors/')[-1]
-        inbox_url = f"{node.api_root.rstrip('/')}/authors/{author_path}/inbox"
-        print(f"Sending deletion to {node.api_root}")
+        inbox_url = f"{node.url.rstrip('/')}/authors/{author_path}/inbox"
+        print(f"Sending deletion to {node.url}")
         if send_to_remote_inbox(inbox_url, payload):
-            print(f"Deletion sent to {node.api_root}")
+            print(f"Deletion sent to {node.url}")
         else:
-            print(f"Failed to send deletion to {node.api_root}")
+            print(f"Failed to send deletion to {node.url}")
