@@ -5,6 +5,7 @@ from django.db import transaction
 from django.utils import timezone
 from django.shortcuts import get_object_or_404
 from requests.auth import HTTPBasicAuth
+from authors.api_views import _get_or_create_remote_author
 
 from authors.models import Author
 from entries.models import Entry
@@ -270,7 +271,9 @@ def _pull_remote_entries(author):
     entries = _extract_entries(data)
     for item in entries:
         if isinstance(item, dict):
-            store_entry_payload(item)
+            if "author" in item:
+                _get_or_create_remote_author(item["author"])
+        store_entry_payload(item)
 
 
 def _extract_entries(data):
