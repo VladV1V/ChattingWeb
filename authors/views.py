@@ -61,7 +61,7 @@ def profile_view(request, author_id):
     # Filter only entries the current user is allowed to see
     visible_posts = [
         entry for entry in all_entries
-        if svc.can_view_entry(request.user, entry)
+        if svc.can_view_entry_on_profile(request.user, entry)
     ]
 
     # Determine following / pending requests
