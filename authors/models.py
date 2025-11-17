@@ -24,14 +24,13 @@ class Author(models.Model):
     is_approved = models.BooleanField(default=False)
 
     def save(self, *args, **kwargs):
-        if "DYNO" in os.environ:
+        if "DYNO" in os.environ and self.user_id:
             self.host = settings.BASE_URL.rstrip("/") + "/"
         else:
             if self.user_id:
                 local_host = _local_api_host()
                 if local_host:
                     self.host = local_host
-
         if self.host:
             base = self.host.rstrip("/")
             if self.user_id or not self.url:
@@ -41,6 +40,7 @@ class Author(models.Model):
             self.display_name = self.user.username if self.user else "Unknown"
 
         super().save(*args, **kwargs)
+
 
 
 
