@@ -82,15 +82,16 @@ def entry_detail(request, author_id, entry_id):
         raise Http404("Entry not found.")
 
     # FQIDs / sharing
-    entry_fqid = request.build_absolute_uri(entry.get_absolute_url())
-    share_url = entry_fqid
+    _, entry_aliases = svc.entry_fqid_aliases(entry, request)
+    local_entry_url = request.build_absolute_uri(entry.get_absolute_url())
+    share_url = local_entry_url
     can_share = (getattr(entry, "visibility", None) in {"PUBLIC", "UNLISTED"}) and (
         not getattr(entry, "is_deleted", False)
     )
 
     # data
-    likes_qs = Like.objects.filter(object=entry_fqid).order_by("published")
-    comments_qs = Comment.objects.filter(entry=entry_fqid).order_by("published")
+    likes_qs = Like.objects.filter(object__in=entry_aliases).order_by("published")
+    comments_qs = Comment.objects.filter(entry__in=entry_aliases).order_by("published")
 
     # permissions
     user_can_like = svc.can_like_entry(request.user, entry)
@@ -103,7 +104,7 @@ def entry_detail(request, author_id, entry_id):
         try:
             me_author = svc.get_author_for_user(request.user)
             user_already_liked = Like.objects.filter(
-                author=me_author, object=entry_fqid
+                author=me_author, object__in=entry_aliases
             ).exists()
         except Exception:
             user_already_liked = False

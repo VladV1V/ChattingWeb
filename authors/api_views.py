@@ -63,6 +63,7 @@ def inbox_view(request, author_id):
     object_type = (payload.get("type") or "").lower()
     handlers = {
         "entry": _handle_inbox_entry,
+        "post": _handle_inbox_entry, 
         "comment": _handle_inbox_comment,
         "like": _handle_inbox_like,
         "follow": _handle_inbox_follow,
@@ -118,8 +119,12 @@ def _handle_inbox_entry(target_author, data):
 def _handle_inbox_comment(target_author, data):
     author_data = data["author"]
     remote_author = _get_or_create_remote_author(author_data)
+
     entry_fqid = data.get("entry")
+    entry_obj = Entry.objects.filter(fqid=entry_fqid).first()
+
     published_dt = parse_datetime(data.get("published")) if data.get("published") else timezone.now()
+
     Comment.objects.update_or_create(
         id=data["id"],
         defaults={
@@ -128,24 +133,33 @@ def _handle_inbox_comment(target_author, data):
             "comment": data.get("comment", ""),
             "content_type": data.get("contentType", "text/plain"),
             "published": published_dt,
-            "entry": entry_fqid,
+            "entry": entry_obj,
         },
     )
+
 
 
 def _handle_inbox_like(target_author, data):
     author_data = data["author"]
     remote_author = _get_or_create_remote_author(author_data)
+
+    object_fqid = data.get("object")
+
+    entry_obj = Entry.objects.filter(fqid=object_fqid).first()
+    comment_obj = Comment.objects.filter(id=object_fqid).first()
+
     published_dt = parse_datetime(data.get("published")) if data.get("published") else timezone.now()
+
     Like.objects.update_or_create(
         id=data["id"],
         defaults={
             "author": remote_author,
             "author_fqid": author_data["id"],
             "published": published_dt,
-            "object": data.get("object"),
+            "object": object_fqid, 
         },
     )
+
 
 
 def _handle_inbox_follow(target_author, data):
@@ -172,3 +186,41 @@ def _get_or_create_remote_author(author_data):
     }
     author, _ = Author.objects.update_or_create(url=author_id, defaults=defaults)
     return author
+
+
+def author_posts_api(request, author_id):
+    if not authenticate_remote_node(request):
+        return JsonResponse({"error": "Unauthorized"}, status=401)
+
+    author = get_object_or_404(Author, id=author_id)
+    posts = Entry.objects.filter(author=author, is_deleted=False).order_by('-published_at')
+
+    items = []
+    for entry in posts:
+        items.append({
+            "type": "post",
+            "id": entry.fqid,
+            "title": entry.title,
+            "content": entry.content,
+            "contentType": entry.content_type,
+            "visibility": entry.visibility,
+            "published": entry.published_at.isoformat(),
+            "updated": entry.updated_at.isoformat(),
+            "author": {
+                "id": author.url,
+                "displayName": author.display_name,
+                "host": author.host,
+                "url": author.url,
+                "github": author.github or "",
+                "profileImage": author.profile_image or "",
+            },
+            "source": entry.source,
+            "origin": entry.origin,
+            "summary": entry.summary,
+            "description": entry.description,
+        })
+
+    return JsonResponse({
+        "type": "posts",
+        "items": items
+    })

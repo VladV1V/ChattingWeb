@@ -1,8 +1,7 @@
 import requests
 from requests.auth import HTTPBasicAuth
 from authors.models import RemoteNode
-from urllib.parse import urlparse
-
+from urllib.parse import urlparse, urljoin
 
 def _normalize_api_root(host: str) -> str:
     if not host:
@@ -51,25 +50,32 @@ def _netloc_aliases(netloc: str) -> list:
 
 # Find matching remote instance based on instance in admin panel
 def get_remote_node_for_url(url):
-    parsed = urlparse(url)
-    scheme = parsed.scheme or "http"
-    for alias in _netloc_aliases(parsed.netloc):
-        node_base = f"{scheme}://{alias}"
-        try:
-            return RemoteNode.objects.get(
-                url__startswith=node_base,
-                is_active=True
-            )
-        except RemoteNode.DoesNotExist:
-            continue
+    """Find a RemoteNode whose URL is a prefix of the given URL."""
+    if not url:
+        return None
+    
+    # Try to find a node whose URL matches the beginning of this URL
+    nodes = RemoteNode.objects.filter(is_active=True).order_by('-url')  # Longest first
+    for node in nodes:
+        node_url = node.url.rstrip('/')
+        check_url = url.rstrip('/')
+        if check_url.startswith(node_url):
+            print(f"[GET_REMOTE_NODE] Matched {node.display_name} ({node_url}) for {url}")
+            return node
+    
+    print(f"[GET_REMOTE_NODE] No node found for {url}")
     return None
 
 
 def send_to_remote_inbox(inbox_url, payload):
     remote_node = get_remote_node_for_url(inbox_url)
     if not remote_node:
+        print(f"[SEND_REMOTE] No remote node configured for {inbox_url}")
         return False
 
+    print(f"[SEND_REMOTE] Using node: {remote_node.display_name} (user: {remote_node.username})")
+    print(f"[SEND_REMOTE] Payload type: {payload.get('type')}")
+    
     try:
         response = requests.post(
             inbox_url,
@@ -78,12 +84,15 @@ def send_to_remote_inbox(inbox_url, payload):
             headers={"Content-Type": "application/json", "Accept": "application/json"},
             timeout=10,
         )
+        print(f"[SEND_REMOTE] Response status: {response.status_code}")
         if response.status_code not in (200, 201, 202):
-            print(f"Remote inbox {inbox_url} responded with {response.status_code}: {response.text[:200]}")
+            print(f"[SEND_REMOTE] ERROR: Remote inbox {inbox_url} responded with {response.status_code}")
+            print(f"[SEND_REMOTE] Response: {response.text[:500]}")
             return False
+        print(f"[SEND_REMOTE] SUCCESS: Notification sent")
         return True
     except requests.RequestException as exc:
-        print(f"Error sending to remote inbox {inbox_url}: {exc}")
+        print(f"[SEND_REMOTE] EXCEPTION: Error sending to remote inbox {inbox_url}: {exc}")
         return False
 
 
@@ -92,14 +101,45 @@ def build_entry_object(entry):
     api_root = get_author_api_root(entry.author)
     frontend_root = get_frontend_root(api_root)
 
-    author_url = entry.author.url or (f"{api_root}/authors/{entry.author.id}" if api_root else str(entry.author.id))
-    entry_id = entry.fqid or (f"{api_root}/authors/{entry.author.id}/entries/{entry.id}" if api_root else str(entry.id))
+    author_url = entry.author.url or (
+        f"{api_root}/authors/{entry.author.id}" if api_root else str(entry.author.id)
+    )
+    entry_id = entry.fqid or (
+        f"{api_root}/authors/{entry.author.id}/entries/{entry.id}"
+        if api_root
+        else str(entry.id)
+    )
 
     web_url = entry.get_absolute_url()
     if not web_url.startswith("http") and frontend_root:
         web_url = f"{frontend_root}{web_url}"
 
-    return {
+    # ---- image handling ----
+    image_obj = None
+    if entry.image:
+        image_path = entry.image.url  # usually something like /media/images/...
+        image_url = None
+
+        # If it's already absolute, just use it
+        if str(image_path).startswith("http"):
+            image_url = image_path
+        else:
+            # Prefer api_root as the backend/media host; fallback to frontend_root
+            base = api_root or frontend_root
+            if base:
+                image_url = urljoin(base.rstrip("/") + "/", str(image_path).lstrip("/"))
+            else:
+                # last resort: send as-is (may be broken on remote nodes)
+                image_url = image_path
+
+        if image_url:
+            image_obj = {
+                "type": "Image",
+                "url": image_url,
+            }
+    # ------------------------
+
+    payload = {
         "type": "entry",
         "id": entry_id,
         "url": entry_id,
@@ -135,6 +175,12 @@ def build_entry_object(entry):
             "web": f"{web_url}#likes",
         },
     }
+
+    if image_obj:
+        payload["image"] = image_obj
+
+    return payload
+
 
 
 def build_like_object(like):

@@ -5,6 +5,7 @@ from django.db import transaction
 from django.utils import timezone
 from django.shortcuts import get_object_or_404
 from requests.auth import HTTPBasicAuth
+from authors.api_views import _get_or_create_remote_author
 
 from authors.models import Author
 from entries.models import Entry
@@ -29,6 +30,17 @@ def _origin(request) -> str:
 def _fq(*, origin: str, path: str) -> str:
     # join origin with path like "likes/<uuid>"
     return f"{origin}/{path.lstrip('/')}"
+
+def entry_fqid_aliases(entry, request=None):
+    local_url = None
+    if request is not None:
+        local_url = request.build_absolute_uri(entry.get_absolute_url())
+    canonical = getattr(entry, "fqid", None) or local_url
+    aliases = []
+    for value in (canonical, local_url):
+        if value and value not in aliases:
+            aliases.append(value)
+    return canonical, aliases
 
 def get_author_for_user(user):
     return get_object_or_404(Author, user=user)
@@ -204,17 +216,23 @@ def add_comment(*, request, me_author, entry_fqid, text: str):
 def _notify_like(like):
     inbox_url = _inbox_for_object(like.object)
     if not inbox_url:
+        print(f"[NOTIFY_LIKE] No inbox URL for object: {like.object}")
         return
     payload = build_like_object(like)
-    send_to_remote_inbox(inbox_url, payload)
+    print(f"[NOTIFY_LIKE] Sending to {inbox_url}")
+    result = send_to_remote_inbox(inbox_url, payload)
+    print(f"[NOTIFY_LIKE] Result: {result}")
 
 
 def _notify_comment(comment):
     inbox_url = _inbox_for_object(comment.entry)
     if not inbox_url:
+        print(f"[NOTIFY_COMMENT] No inbox URL for entry: {comment.entry}")
         return
     payload = build_comment_object(comment)
-    send_to_remote_inbox(inbox_url, payload)
+    print(f"[NOTIFY_COMMENT] Sending to {inbox_url}")
+    result = send_to_remote_inbox(inbox_url, payload)
+    print(f"[NOTIFY_COMMENT] Result: {result}")
 
 
 def _is_remote_author(author):
@@ -270,7 +288,13 @@ def _pull_remote_entries(author):
     entries = _extract_entries(data)
     for item in entries:
         if isinstance(item, dict):
-            store_entry_payload(item)
+            if "author" in item:
+                _get_or_create_remote_author(item["author"])
+        entry = store_entry_payload(item)
+        # Pull likes and comments for each entry
+        if entry and node:
+            _pull_remote_likes(entry, node)
+            _pull_remote_comments(entry, node)
 
 
 def _extract_entries(data):
@@ -282,3 +306,130 @@ def _extract_entries(data):
             if isinstance(value, list):
                 return value
     return []
+
+
+def _extract_items(data):
+    """Extract items from paginated or list responses."""
+    if isinstance(data, list):
+        return data
+    if isinstance(data, dict):
+        for key in ("items", "src", "data", "results", "likes", "comments"):
+            value = data.get(key)
+            if isinstance(value, list):
+                return value
+    return []
+
+
+def _pull_remote_likes(entry, node):
+    if not entry.fqid:
+        return
+    
+    likes_url = f"{entry.fqid}/likes"
+    try:
+        response = requests.get(
+            likes_url,
+            auth=HTTPBasicAuth(node.username, node.password),
+            headers={"Accept": "application/json"},
+            timeout=10,
+        )
+    except requests.RequestException:
+        return
+    
+    if response.status_code != 200:
+        return
+    
+    try:
+        data = response.json()
+    except ValueError:
+        return
+    
+    likes = _extract_items(data)
+    for like_data in likes:
+        if not isinstance(like_data, dict):
+            continue
+        
+        author_data = like_data.get("author")
+        if not author_data:
+            continue
+        
+        try:
+            remote_author = _get_or_create_remote_author(author_data)
+        except Exception:
+            continue
+        
+        like_id = like_data.get("id")
+        if not like_id:
+            continue
+        
+        from django.utils.dateparse import parse_datetime
+        published_str = like_data.get("published")
+        published_dt = parse_datetime(published_str) if published_str else timezone.now()
+        
+        Like.objects.update_or_create(
+            id=like_id,
+            defaults={
+                "author": remote_author,
+                "author_fqid": author_data.get("id", author_data.get("url", "")),
+                "published": published_dt,
+                "object": entry.fqid,
+            },
+        )
+
+
+def _pull_remote_comments(entry, node):
+    """Fetch and store comments for a remote entry."""
+    if not entry.fqid:
+        return
+
+    comments_url = f"{entry.fqid}/comments"
+    try:
+        response = requests.get(
+            comments_url,
+            auth=HTTPBasicAuth(node.username, node.password),
+            headers={"Accept": "application/json"},
+            timeout=10,
+        )
+    except requests.RequestException:
+        return
+    
+    if response.status_code != 200:
+        return
+    
+    try:
+        data = response.json()
+    except ValueError:
+        return
+    
+    comments = _extract_items(data)
+    for comment_data in comments:
+        if not isinstance(comment_data, dict):
+            continue
+        
+        author_data = comment_data.get("author")
+        if not author_data:
+            continue
+        
+        try:
+            remote_author = _get_or_create_remote_author(author_data)
+        except Exception:
+            continue
+        
+        comment_id = comment_data.get("id")
+        if not comment_id:
+            continue
+        
+        from django.utils.dateparse import parse_datetime
+        published_str = comment_data.get("published")
+        published_dt = parse_datetime(published_str) if published_str else timezone.now()
+
+        Comment.objects.update_or_create(
+            id=comment_id,
+            defaults={
+                "author": remote_author,
+                "author_fqid": author_data.get("id", author_data.get("url", "")),
+                "comment": comment_data.get("comment", ""),
+                "content_type": comment_data.get("contentType", "text/plain"),
+                "published": published_dt,
+                "entry": entry.fqid,
+            },
+        )
