@@ -1,6 +1,14 @@
+
+
+
 {% extends "social/navbar.html" %}
 {% load static %}
 {% block content %}
+
+<div id="loading" style="text-align:center; padding:20px;">
+    <p>Loading…</p>
+</div>
+<div id="entry-content" style="display:none;">
 
 <link rel="stylesheet" href="{% static 'social/css/detail.css' %}">
 <title>{{ entry.title }}</title>
@@ -171,5 +179,48 @@
 {% endif %}
 
 <script src="{% static 'social/js/likes.js' %}"></script>
+
+
+
+
+</div>
+
+
+
+
+
+
+<script>
+    function waitForImage(img) {
+        return new Promise(resolve => {
+            if (!img) {
+                resolve(); // No image in post → resolve instantly
+                return;
+            }
+
+            if (img.complete) {
+                resolve(); // Already cached and loaded
+                return;
+            }
+
+            img.onload = () => resolve();
+            img.onerror = () => resolve(); // Still show page even if image fails
+        });
+    }
+
+    document.addEventListener("DOMContentLoaded", async () => {
+        const loader = document.getElementById("loading");
+        const contentWrapper = document.getElementById("entry-content");
+        const postImage = document.querySelector("article img");
+
+        await waitForImage(postImage);
+
+        loader.style.display = "none";
+        contentWrapper.style.display = "block";
+    });
+
+</script>
+
+
 
 {% endblock %}
