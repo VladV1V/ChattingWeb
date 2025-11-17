@@ -341,6 +341,16 @@ def _pull_remote_entries(author):
             _pull_remote_comments(entry, node)
 
 
+def refresh_remote_interactions(entry):
+    if not entry or not getattr(entry, "fqid", None):
+        return
+    node = get_remote_node_for_url(entry.fqid)
+    if not node:
+        return
+    _pull_remote_likes(entry, node)
+    _pull_remote_comments(entry, node)
+
+
 def _extract_entries(data):
     if isinstance(data, list):
         return data
@@ -466,7 +476,7 @@ def _pull_remote_comments(entry, node):
         published_str = comment_data.get("published")
         published_dt = parse_datetime(published_str) if published_str else timezone.now()
 
-        Comment.objects.update_or_create(
+        comment, _ = Comment.objects.update_or_create(
             id=comment_id,
             defaults={
                 "author": remote_author,
@@ -475,5 +485,64 @@ def _pull_remote_comments(entry, node):
                 "content_type": comment_data.get("contentType", "text/plain"),
                 "published": published_dt,
                 "entry": entry.fqid,
+            },
+        )
+
+        _pull_remote_comment_likes(comment_id, node)
+
+
+def _pull_remote_comment_likes(comment_fqid, node):
+    if not comment_fqid:
+        return
+
+    likes_url = f"{comment_fqid}/likes"
+    try:
+        response = requests.get(
+            likes_url,
+            auth=HTTPBasicAuth(node.username, node.password),
+            headers={"Accept": "application/json"},
+            timeout=10,
+        )
+    except requests.RequestException:
+        return
+
+    if response.status_code != 200:
+        return
+
+    try:
+        data = response.json()
+    except ValueError:
+        return
+
+    likes = _extract_items(data)
+    for like_data in likes:
+        if not isinstance(like_data, dict):
+            continue
+
+        author_data = like_data.get("author")
+        if not author_data:
+            continue
+
+        try:
+            remote_author = _get_or_create_remote_author(author_data)
+        except Exception:
+            continue
+
+        like_id = like_data.get("id")
+        if not like_id:
+            continue
+
+        from django.utils.dateparse import parse_datetime
+
+        published_str = like_data.get("published")
+        published_dt = parse_datetime(published_str) if published_str else timezone.now()
+
+        Like.objects.update_or_create(
+            id=like_id,
+            defaults={
+                "author": remote_author,
+                "author_fqid": author_data.get("id", author_data.get("url", "")),
+                "published": published_dt,
+                "object": like_data.get("object", comment_fqid),
             },
         )
