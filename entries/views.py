@@ -216,7 +216,7 @@ def entry_delete(request, author_id, entry_id):
         entry.visibility = DELETED
         entry.save()
 
-        notify_all_nodes_of_deletion(entry)
+        push_entry_to_followers(entry)
 
         return HttpResponseRedirect("/")
 
