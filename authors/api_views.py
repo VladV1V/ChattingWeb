@@ -217,7 +217,9 @@ def _handle_inbox_comment(target_author, data):
 
 
 def _handle_inbox_like(target_author, data):
-    author_data = data["author"]
+    author_data = data.get("author") or data.get("actor")
+    if not author_data:
+        raise ValueError("Like missing 'actor' or 'author'")
     remote_author = _get_or_create_remote_author(author_data)
 
     object_fqid = data.get("object")
@@ -227,13 +229,14 @@ def _handle_inbox_like(target_author, data):
 
     published_dt = parse_datetime(data.get("published")) if data.get("published") else timezone.now()
 
-    Like.objects.filter(author=remote_author, object=object_fqid).exclude(id=data["id"]).delete()
+    like_id = data.get("id") or data.get("url") or object_fqid
+    Like.objects.filter(author=remote_author, object=object_fqid).exclude(id=like_id).delete()
 
     Like.objects.update_or_create(
-        id=data["id"],
+        id=like_id,
         defaults={
             "author": remote_author,
-            "author_fqid": author_data["id"],
+            "author_fqid": author_data.get("id", author_data.get("url", "")),
             "published": published_dt,
             "object": object_fqid, 
         },

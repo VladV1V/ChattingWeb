@@ -55,14 +55,12 @@ def _netloc_aliases(netloc: str) -> list:
     return list(aliases)
 
 
-# Find matching remote instance based on instance in admin panel
 def get_remote_node_for_url(url):
     """Find a RemoteNode whose URL is a prefix of the given URL."""
     if not url:
         return None
     
-    # Try to find a node whose URL matches the beginning of this URL
-    nodes = RemoteNode.objects.filter(is_active=True).order_by('-url')  # Longest first
+    nodes = RemoteNode.objects.filter(is_active=True).order_by('-url') 
     for node in nodes:
         node_url = node.url.rstrip('/')
         check_url = url.rstrip('/')
@@ -93,7 +91,6 @@ def send_to_remote_inbox(inbox_url, payload):
         return False
 
 
-# Jsonify object for inbox
 def build_entry_object(entry):
     api_root = get_author_api_root(entry.author)
     frontend_root = get_frontend_root(api_root)
@@ -170,17 +167,19 @@ def build_entry_object(entry):
 
 
 def build_like_object(like):
+    actor = build_author_payload(like.author)
     return {
-        "type": "like",
+        "type": "Like",
         "id": like.id,
-        "author": build_author_payload(like.author),
+        "actor": actor,
+        "author": actor,
         "object": like.object,
         "published": like.published.isoformat(),
     }
 
 
 def build_comment_object(comment):
-    return {
+    payload = {
         "type": "comment",
         "id": comment.id,
         "comment": comment.comment,
@@ -190,6 +189,15 @@ def build_comment_object(comment):
         "entry": comment.entry,
         "author": build_author_payload(comment.author),
     }
+    try:
+        comment_id = str(comment.id).rstrip("/")
+        payload["likes"] = {
+            "type": "likes",
+            "id": f"{comment_id}/likes",
+        }
+    except Exception:
+        pass
+    return payload
 
 
 def build_follow_object(follow, summary):

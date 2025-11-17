@@ -251,7 +251,9 @@ def list_entry_fqid_likes(request, entry_fqid):
 
 
 def list_comment_likes(request, comment_fqid):
-    likes = Like.objects.filter(object=comment_fqid).order_by("published")
+    base = str(comment_fqid).rstrip("/")
+    aliases = [base, f"{base}/"]
+    likes = Like.objects.filter(object__in=aliases).order_by("published")
     return JsonResponse({
         "likes": [
             {

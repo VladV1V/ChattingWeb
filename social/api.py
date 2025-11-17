@@ -134,7 +134,9 @@ def api_create_entry_like(request, author_serial, entry_serial):
 )
 @api_view(["GET"])
 def api_list_comment_likes(request, comment_fqid):
-    likes = Like.objects.filter(object=comment_fqid).order_by("published")
+    base = str(comment_fqid).rstrip("/")
+    aliases = [base, f"{base}/"]
+    likes = Like.objects.filter(object__in=aliases).order_by("published")
     data = [
         {
             "id": l.id,
