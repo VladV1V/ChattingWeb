@@ -22,6 +22,7 @@ from authors import api_views as author_api_views
 from django.contrib.auth import views as auth_views
 from django.conf import settings
 from django.conf.urls.static import static
+from . import views
 from social.api import (
     ping,
     api_create_entry_comment,
@@ -45,6 +46,7 @@ try:
     _HAVE_SPECTACULAR = True
 except Exception:
     _HAVE_SPECTACULAR = False
+
 
 urlpatterns = [
     path("admin/", admin.site.urls),
@@ -92,3 +94,5 @@ if _HAVE_SPECTACULAR:
         path("api/docs/", SpectacularSwaggerView.as_view(url_name="schema"), name="swagger-ui"),
         path("api/redoc/", SpectacularRedocView.as_view(url_name="schema"), name="redoc"),
     ]
+
+handler404 = "socialdistribution.views.custom_404"
