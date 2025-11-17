@@ -1,4 +1,6 @@
 from uuid import uuid4
+from urllib.parse import urlparse
+
 import requests
 from django.conf import settings
 from django.db import transaction
@@ -24,9 +26,31 @@ from .models import Follow, Like, Comment
 
 # Helpers
 
+
 def _origin(request) -> str:
     # absolute site root, no trailing slash
     return request.build_absolute_uri('/').rstrip('/')
+
+
+def _netloc(url: str) -> str:
+    if not url:
+        return ""
+    parsed = urlparse(url)
+    if not parsed.netloc:
+        return ""
+    return parsed.netloc.lower()
+
+
+def _url_is_local(url: str) -> bool:
+    target = _netloc(url)
+    if not target:
+        return False
+    candidates = [
+        _netloc(getattr(settings, "LOCAL_API_ROOT", "")),
+        _netloc(getattr(settings, "BASE_URL", "")),
+    ]
+    return any(candidate and candidate == target for candidate in candidates)
+
 
 def _fq(*, origin: str, path: str) -> str:
     # join origin with path like "likes/<uuid>"
@@ -408,6 +432,16 @@ def _extract_items(data):
     return []
 
 
+def _remove_duplicate_likes(author, object_fqid, keep_like_id):
+    if not author or not object_fqid:
+        return
+    qs = Like.objects.filter(author=author, object=object_fqid)
+    if keep_like_id:
+        qs = qs.exclude(id=keep_like_id)
+    if qs.exists():
+        qs.delete()
+
+
 def _save_remote_like(like_data, object_fqid):
     if not object_fqid or not isinstance(like_data, dict):
         return
@@ -423,6 +457,7 @@ def _save_remote_like(like_data, object_fqid):
         return
     published_str = like_data.get("published") or like_data.get("updated")
     published_dt = parse_datetime(published_str) if published_str else timezone.now()
+    _remove_duplicate_likes(remote_author, object_fqid, like_id)
     Like.objects.update_or_create(
         id=like_id,
         defaults={
@@ -545,10 +580,26 @@ def _pull_remote_comment_likes(comment_fqid, node, likes_source):
     if not comment_fqid:
         return
 
-    likes_url = likes_source
+    likes_url = likes_source or ""
     if not likes_url.endswith("/likes"):
         likes_url = f"{likes_url.rstrip('/')}/likes"
-    like_node = get_remote_node_for_url(likes_url) or node
+
+    if not likes_url.startswith("http"):
+        return
+
+    if _url_is_local(likes_url):
+        print(f"[COMMENT_LIKES] Skipping local likes endpoint: {likes_url}")
+        return
+
+    like_node = get_remote_node_for_url(likes_url)
+    if not like_node and node:
+        fallback_prefix = (node.url or "").rstrip("/")
+        if fallback_prefix and likes_url.startswith(fallback_prefix):
+            like_node = node
+    if not like_node:
+        print(f"[COMMENT_LIKES] No remote node for likes URL: {likes_url}")
+        return
+
     try:
         response = requests.get(
             likes_url,

@@ -217,6 +217,8 @@ def _handle_inbox_like(target_author, data):
 
     published_dt = parse_datetime(data.get("published")) if data.get("published") else timezone.now()
 
+    Like.objects.filter(author=remote_author, object=object_fqid).exclude(id=data["id"]).delete()
+
     Like.objects.update_or_create(
         id=data["id"],
         defaults={
