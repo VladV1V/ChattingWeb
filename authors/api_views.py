@@ -186,3 +186,41 @@ def _get_or_create_remote_author(author_data):
     }
     author, _ = Author.objects.update_or_create(url=author_id, defaults=defaults)
     return author
+
+
+def author_posts_api(request, author_id):
+    if not authenticate_remote_node(request):
+        return JsonResponse({"error": "Unauthorized"}, status=401)
+
+    author = get_object_or_404(Author, id=author_id)
+    posts = Entry.objects.filter(author=author, is_deleted=False).order_by('-published_at')
+
+    items = []
+    for entry in posts:
+        items.append({
+            "type": "post",
+            "id": entry.fqid,
+            "title": entry.title,
+            "content": entry.content,
+            "contentType": entry.content_type,
+            "visibility": entry.visibility,
+            "published": entry.published_at.isoformat(),
+            "updated": entry.updated_at.isoformat(),
+            "author": {
+                "id": author.url,
+                "displayName": author.display_name,
+                "host": author.host,
+                "url": author.url,
+                "github": author.github or "",
+                "profileImage": author.profile_image or "",
+            },
+            "source": entry.source,
+            "origin": entry.origin,
+            "summary": entry.summary,
+            "description": entry.description,
+        })
+
+    return JsonResponse({
+        "type": "posts",
+        "items": items
+    })

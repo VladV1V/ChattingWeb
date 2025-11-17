@@ -13,5 +13,7 @@ urlpatterns = [
     path('find-remote/', views.find_remote_author_page, name='find_remote_author_page'),
     path('fetch-remote/', views.fetch_remote_author, name='fetch_remote_author'),
     path('api/authors/<uuid:author_id>', api_views.author_api_detail, name='author_api_detail'),
+    path('api/authors/<uuid:author_id>/posts/', api_views.author_posts_api, name='author_posts_api'),
+
 
 ]
