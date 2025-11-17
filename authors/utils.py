@@ -200,7 +200,7 @@ def build_comment_object(comment):
         "comment": comment.comment,
         "contentType": comment.content_type,
         "published": comment.published.isoformat(),
-        "entry": comment.entry,
+        "object": comment.entry,
         "author": build_author_payload(comment.author),
     }
 
