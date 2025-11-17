@@ -353,24 +353,42 @@ def _remote_comment_author_inbox(comment_fqid):
     return _inbox_for_author(comment.author)
 
 
+def _author_from_entry_fqid(entry_fqid):
+    if not entry_fqid:
+        return None
+    entry = Entry.objects.filter(fqid=entry_fqid).select_related("author").first()
+    if entry and entry.author:
+        return entry.author
+    if "/authors/" not in entry_fqid:
+        return None
+    base, rest = entry_fqid.split("/authors/", 1)
+    author_fragment = rest.split("/", 1)[0]
+    author_url = f"{base}/authors/{author_fragment}"
+    return Author.objects.filter(url=author_url).first()
+
+
 def _entry_author_for_object(object_fqid):
     if not object_fqid:
         return None
     entry = Entry.objects.filter(fqid=object_fqid).select_related("author").first()
-    if entry:
+    if entry and entry.author:
         return entry.author
+    author = _author_from_entry_fqid(object_fqid)
+    if author:
+        return author
     if "/comments/" in object_fqid:
         comment = Comment.objects.filter(id=object_fqid).first()
         if comment and comment.entry:
             entry = Entry.objects.filter(fqid=comment.entry).select_related("author").first()
-            if entry:
+            if entry and entry.author:
                 return entry.author
+            return _author_from_entry_fqid(comment.entry)
     return None
 
 
 def _remote_follower_inboxes(object_fqid):
     author = _entry_author_for_object(object_fqid)
-    if not author or _is_remote_author(author):
+    if not author:
         return []
     qs = (
         Follow.objects.filter(to_author=author, status="approved")
