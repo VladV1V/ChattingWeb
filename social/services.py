@@ -15,6 +15,7 @@ from authors.utils import (
     build_follow_object,
     get_author_api_root,
     get_remote_node_for_url,
+    get_author_serial,
 )
 from authors.api_views import store_entry_payload
 from .models import Follow, Like, Comment
@@ -224,7 +225,8 @@ def _inbox_for_author(author):
     api_root = get_author_api_root(author)
     if not api_root:
         return None
-    return f"{api_root}/authors/{author.id}/inbox"
+    serial = get_author_serial(author)
+    return f"{api_root}/authors/{serial}/inbox"
 
 
 def _inbox_for_object(object_fqid):
@@ -248,7 +250,8 @@ def _pull_remote_entries(author):
     node = get_remote_node_for_url(api_root)
     if not node:
         return
-    url = f"{api_root}/authors/{author.id}/entries"
+    serial = get_author_serial(author)
+    url = f"{api_root}/authors/{serial}/entries"
     try:
         response = requests.get(
             url,

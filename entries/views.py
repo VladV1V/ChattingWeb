@@ -8,7 +8,7 @@ from django.urls import reverse
 from django.db.models import Count
 from django.utils import timezone
 from authors.models import Author
-from authors.utils import build_entry_object, send_to_remote_inbox, get_author_api_root
+from authors.utils import build_entry_object, send_to_remote_inbox, get_author_api_root, get_author_serial
 from entries.constants import PUBLIC, DELETED, DEFAULT_CONTENT_TYPE, UNLISTED, FRIENDS
 from entries.models import Entry
 from social import services as svc
@@ -269,7 +269,8 @@ def _remote_inbox_for(author):
     api_root = get_author_api_root(author)
     if not api_root:
         return ""
-    return f"{api_root}/authors/{author.id}/inbox"
+    serial = get_author_serial(author)
+    return f"{api_root}/authors/{serial}/inbox"
 
 
 def _is_remote_recipient(entry_author, follower):

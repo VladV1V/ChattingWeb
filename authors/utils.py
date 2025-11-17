@@ -18,6 +18,17 @@ def get_author_api_root(author) -> str:
     return _normalize_api_root(host)
 
 
+def get_author_serial(author) -> str:
+    author_url = (getattr(author, "url", "") or "").strip()
+    if author_url:
+        path = urlparse(author_url).path.rstrip("/")
+        if path:
+            segment = path.split("/")[-1]
+            if segment:
+                return segment
+    return str(author.id)
+
+
 def get_frontend_root(api_root: str) -> str:
     if not api_root:
         return ""

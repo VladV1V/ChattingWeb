@@ -90,3 +90,43 @@ class RemoteFollowTests(TestCase):
         self.assertEqual(follow.status, "approved")
         self.assertTrue(Entry.objects.filter(fqid=entry_id).exists())
 
+    @patch("social.services.send_to_remote_inbox", return_value=True)
+    @patch("social.services.requests.get")
+    def test_follow_remote_author_uses_url_serial(self, mock_get, send_mock):
+        remote_author = make_remote_author()
+        remote_uuid = uuid.uuid4()
+        remote_author.url = f"{remote_author.host}/authors/{remote_uuid}"
+        remote_author.save(update_fields=["url"])
+        entry_id = f"{remote_author.host}/authors/{remote_uuid}/entries/{uuid.uuid4()}"
+        payload = {
+            "id": entry_id,
+            "author": {
+                "id": str(remote_author.url),
+                "displayName": remote_author.display_name,
+                "host": remote_author.host,
+                "url": remote_author.url,
+                "github": "",
+                "profileImage": "",
+            },
+            "title": "Remote Post",
+            "summary": "Remote Post",
+            "description": "",
+            "content": "body",
+            "contentType": "text/plain",
+            "visibility": "PUBLIC",
+            "published": timezone.now().isoformat(),
+            "updated": timezone.now().isoformat(),
+            "source": entry_id,
+            "origin": entry_id,
+        }
+        response = Mock()
+        response.status_code = 200
+        response.json.return_value = {"type": "entries", "items": [payload]}
+        mock_get.return_value = response
+
+        svc.follow(self.local_author, remote_author)
+
+        called_url = mock_get.call_args[0][0]
+        self.assertIn(str(remote_uuid), called_url)
+        self.assertTrue(Entry.objects.filter(fqid=entry_id).exists())
+
