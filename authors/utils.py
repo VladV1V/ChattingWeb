@@ -3,6 +3,8 @@ from requests.auth import HTTPBasicAuth
 from authors.models import RemoteNode
 from urllib.parse import urlparse, urljoin
 from entries.models import Entry
+from django.utils import timezone
+from django.utils.dateparse import parse_datetime
 
 
 def _normalize_api_root(host: str) -> str:
@@ -229,35 +231,74 @@ def build_author_payload(author):
         "profileImage": author.profile_image or "",
     }
 
-
 def fetch_remote_posts(author):
+    from social import services as social_services
 
     api_root = get_author_api_root(author)
     author_serial = get_author_serial(author)
+
+    if not api_root:
+        return
     url = f"{api_root}/authors/{author_serial}/posts/"
+    remote_node = get_remote_node_for_url(url)
 
     try:
-        r = requests.get(url, headers={"Accept": "application/json"}, timeout=5)
-        if r.status_code != 200:
+        response = requests.get(
+            url,
+            headers={"Accept": "application/json"},
+            timeout=5,
+            auth=HTTPBasicAuth(remote_node.username, remote_node.password) if remote_node else None,
+        )
+
+        if response.status_code != 200:
             return
 
-        data = r.json()
+        data = response.json()
         items = data.get("items", [])
 
         for item in items:
-            post_id = item.get("id")
-            if not post_id:
+            fqid = item.get("id")
+            if not fqid:
                 continue
-            Entry.objects.update_or_create(
-                id=post_id,
+
+            visibility = item.get("visibility", "PUBLIC")
+            is_deleted = str(visibility).upper() == "DELETED"
+            title = item.get("title") or item.get("summary") or "Untitled Entry"
+            entry, created = Entry.objects.update_or_create(
+                fqid=fqid,
                 defaults={
                     "author": author,
-                    "title": item.get("title", ""),
-                    "summary": item.get("description", item.get("title", "")),
+                    "title": title,
+                    "summary": item.get("summary", title),
+                    "description": item.get("description", ""),
                     "content": item.get("content", ""),
                     "content_type": item.get("contentType", "text/plain"),
-                    "visibility": item.get("visibility", "PUBLIC"),
-                }
+                    "visibility": visibility,
+                    "is_deleted": is_deleted,
+                    "source": item.get("source", fqid),
+                    "origin": item.get("origin", fqid),
+                },
             )
+
+            published_str = item.get("published")
+            updated_str = item.get("updated")
+            published_dt = parse_datetime(published_str) if published_str else None
+            updated_dt = parse_datetime(updated_str) if updated_str else None
+
+            published_value = published_dt or entry.published_at or timezone.now()
+            updated_value = updated_dt or published_value
+
+            Entry.objects.filter(pk=entry.pk).update(
+                published_at=published_value,
+                updated_at=updated_value,
+            )
+
+            if remote_node:
+                try:
+                    social_services._pull_remote_likes(entry, remote_node)
+                    social_services._pull_remote_comments(entry, remote_node)
+                except Exception:
+                    pass
+
     except Exception:
         pass

@@ -18,6 +18,7 @@ from django.contrib import admin
 from django.urls import path, include
 from social.views import home
 from authors import views as author_views, api_views
+from authors import api_views as author_api_views
 from django.contrib.auth import views as auth_views
 from django.conf import settings
 from django.conf.urls.static import static
@@ -63,8 +64,7 @@ urlpatterns = [
 
     path("accounts/", include("django.contrib.auth.urls")),
     path("api/ping/", ping, name="api-ping"),
-    path('api/authors/<uuid:author_id>', api_views.author_api_detail, name='api-author-detail'),
-    path('api/authors/<uuid:author_id>/inbox', api_views.inbox_view, name='api-author-inbox'),
+    
     path("api/authors/<uuid:author_id>/posts/<uuid:post_id>/comments", api_views.author_post_comments, name="api-author-post-comments"),
     path("api/authors/<uuid:author_id>/posts/<uuid:post_id>/likes", api_views.author_post_likes, name="api-author-post-likes"),
     path("api/authors/<uuid:author_serial>/entries/<uuid:entry_serial>/comments/create", api_create_entry_comment, name="api-create-entry-comment"),
@@ -78,6 +78,10 @@ urlpatterns = [
     path("api/authors/<uuid:author_id>/follow-requests/<int:request_id>/approve/", api_approve_follow, name="api-approve-follow"),
     path("api/authors/<uuid:author_id>/follow-requests/<int:request_id>/deny/", api_deny_follow, name="api-deny-follow"),
     path("api/authors/<uuid:target_id>/follow_toggle/", api_follow_toggle, name="api-follow-toggle"),
+    path('api/authors/<uuid:author_id>/posts/', author_api_views.author_posts_api, name='author_posts_api'),
+    path('api/authors/<uuid:author_id>', api_views.author_api_detail, name='api-author-detail'),
+    path('api/authors/<uuid:author_id>/inbox', api_views.inbox_view, name='api-author-inbox'),
+
 ]
 urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
 

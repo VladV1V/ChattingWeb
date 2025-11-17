@@ -56,12 +56,12 @@ def profile_view(request, author_id):
         and hasattr(request.user, "author")
         and request.user.author.id == author.id
     ):
-        all_entries = all_entries.exclude(visibility__in=["FRIENDS", "UNLISTED"])
+        all_entries = all_entries
 
     # Filter only entries the current user is allowed to see
     visible_posts = [
         entry for entry in all_entries
-        if svc.can_view_entry(request.user, entry)
+        if svc.can_view_entry_on_profile(request.user, entry)
     ]
 
     # Determine following / pending requests
@@ -79,7 +79,6 @@ def profile_view(request, author_id):
         'is_following': is_following,
         'pending_requests_count': pending_requests_count,
     })
-
 
 def authors_list_view(request):
     authors = Author.objects.all().order_by('display_name')
