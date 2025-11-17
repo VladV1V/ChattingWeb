@@ -116,30 +116,22 @@ def build_entry_object(entry):
     if not web_url.startswith("http") and frontend_root:
         web_url = f"{frontend_root}{web_url}"
 
-    # ---- image handling ----
     image_obj = None
-    if entry.image:
-        image_path = entry.image.url  # usually something like /media/images/...
-        image_url = None
-
-        # If it's already absolute, just use it
-        if str(image_path).startswith("http"):
-            image_url = image_path
+    image_href = entry.image_href
+    if image_href:
+        if str(image_href).startswith("http"):
+            resolved_image_url = image_href
         else:
-            # Prefer api_root as the backend/media host; fallback to frontend_root
             base = api_root or frontend_root
             if base:
-                image_url = urljoin(base.rstrip("/") + "/", str(image_path).lstrip("/"))
+                resolved_image_url = urljoin(base.rstrip("/") + "/", str(image_href).lstrip("/"))
             else:
-                # last resort: send as-is (may be broken on remote nodes)
-                image_url = image_path
-
-        if image_url:
+                resolved_image_url = image_href
+        if resolved_image_url:
             image_obj = {
                 "type": "Image",
-                "url": image_url,
+                "url": resolved_image_url,
             }
-    # ------------------------
 
     payload = {
         "type": "entry",

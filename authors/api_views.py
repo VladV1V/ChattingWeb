@@ -78,6 +78,15 @@ def inbox_view(request, author_id):
     return JsonResponse({"message": "Accepted"}, status=202)
 
 
+def _extract_image_url(data):
+    image_value = data.get("image")
+    if isinstance(image_value, dict):
+        return image_value.get("url")
+    if isinstance(image_value, str):
+        return image_value
+    return None
+
+
 def store_entry_payload(data):
     entry_id = data["id"]
     author_data = data["author"]
@@ -97,10 +106,15 @@ def store_entry_payload(data):
         "source": data.get("source", entry_id),
         "origin": data.get("origin", entry_id),
     }
+    image_url = _extract_image_url(data)
+    if image_url:
+        defaults["remote_image_url"] = image_url
     entry, created = Entry.objects.get_or_create(fqid=entry_id, defaults=defaults)
     if not created:
         for key, value in defaults.items():
             setattr(entry, key, value)
+    if image_url is not None:
+        entry.remote_image_url = image_url or ""
     published_str = data.get("published")
     updated_str = data.get("updated")
     published_dt = parse_datetime(published_str) if published_str else None
@@ -217,6 +231,10 @@ def author_posts_api(request, author_id):
             "origin": entry.origin,
             "summary": entry.summary,
             "description": entry.description,
+            "image": (
+                {"type": "Image", "url": entry.image_href}
+                if entry.image_href else None
+            ),
         })
 
     return JsonResponse({

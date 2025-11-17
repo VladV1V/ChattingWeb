@@ -41,6 +41,7 @@ class Entry(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
     source_id = models.CharField(max_length=64, null=True, blank=True, db_index=True)
     image = models.ImageField(upload_to="images/", blank=True, null=True)
+    remote_image_url = models.URLField(blank=True, default="")
     fqid = models.URLField(unique=True, blank=True)
     source = models.URLField(blank=True)
     origin = models.URLField(blank=True)
@@ -69,7 +70,18 @@ class Entry(models.Model):
             self.summary = (self.title or "")[:250]
         if not self.description:
             self.description = self.summary
+        if self.image and self.remote_image_url:
+            self.remote_image_url = ""
         super().save(*args, **kwargs)
+
+    @property
+    def image_href(self):
+        if self.image:
+            try:
+                return self.image.url
+            except ValueError:
+                return ""
+        return self.remote_image_url or ""
 
 
 

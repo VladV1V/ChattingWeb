@@ -20,9 +20,9 @@
 <article>
     <h1>{{ entry.title }}</h1>
 
-    {% if entry.image %}
+    {% if entry.image_href %}
         <div>
-            <img src="{{ entry.image.url }}" alt="Entry Image">
+            <img src="{{ entry.image_href }}" alt="Entry Image">
         </div>
     {% endif %}
 
