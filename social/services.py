@@ -3,6 +3,7 @@ import requests
 from django.conf import settings
 from django.db import transaction
 from django.utils import timezone
+from django.utils.dateparse import parse_datetime
 from django.shortcuts import get_object_or_404
 from requests.auth import HTTPBasicAuth
 from authors.api_views import _get_or_create_remote_author
@@ -374,6 +375,32 @@ def _extract_items(data):
     return []
 
 
+def _save_remote_like(like_data, object_fqid):
+    if not object_fqid or not isinstance(like_data, dict):
+        return
+    author_data = like_data.get("author") or like_data.get("actor")
+    if not author_data:
+        return
+    try:
+        remote_author = _get_or_create_remote_author(author_data)
+    except Exception:
+        return
+    like_id = like_data.get("id") or like_data.get("url")
+    if not like_id:
+        return
+    published_str = like_data.get("published") or like_data.get("updated")
+    published_dt = parse_datetime(published_str) if published_str else timezone.now()
+    Like.objects.update_or_create(
+        id=like_id,
+        defaults={
+            "author": remote_author,
+            "author_fqid": author_data.get("id", author_data.get("url", "")),
+            "published": published_dt,
+            "object": object_fqid,
+        },
+    )
+
+
 def _pull_remote_likes(entry, node):
     if not entry.fqid:
         return
@@ -402,32 +429,7 @@ def _pull_remote_likes(entry, node):
         if not isinstance(like_data, dict):
             continue
         
-        author_data = like_data.get("author")
-        if not author_data:
-            continue
-        
-        try:
-            remote_author = _get_or_create_remote_author(author_data)
-        except Exception:
-            continue
-        
-        like_id = like_data.get("id")
-        if not like_id:
-            continue
-        
-        from django.utils.dateparse import parse_datetime
-        published_str = like_data.get("published")
-        published_dt = parse_datetime(published_str) if published_str else timezone.now()
-        
-        Like.objects.update_or_create(
-            id=like_id,
-            defaults={
-                "author": remote_author,
-                "author_fqid": author_data.get("id", author_data.get("url", "")),
-                "published": published_dt,
-                "object": entry.fqid,
-            },
-        )
+        _save_remote_like(like_data, entry.fqid)
 
 
 def _pull_remote_comments(entry, node):
@@ -459,7 +461,7 @@ def _pull_remote_comments(entry, node):
         if not isinstance(comment_data, dict):
             continue
         
-        author_data = comment_data.get("author")
+        author_data = comment_data.get("author") or comment_data.get("actor")
         if not author_data:
             continue
         
@@ -487,6 +489,15 @@ def _pull_remote_comments(entry, node):
                 "entry": entry.fqid,
             },
         )
+
+        likes_payload = comment_data.get("likes")
+        embedded_likes = []
+        if isinstance(likes_payload, dict):
+            embedded_likes = _extract_items(likes_payload)
+        elif isinstance(likes_payload, list):
+            embedded_likes = likes_payload
+        for like_data in embedded_likes:
+            _save_remote_like(like_data, comment_id)
 
         _pull_remote_comment_likes(comment_id, node)
 
@@ -519,30 +530,4 @@ def _pull_remote_comment_likes(comment_fqid, node):
         if not isinstance(like_data, dict):
             continue
 
-        author_data = like_data.get("author")
-        if not author_data:
-            continue
-
-        try:
-            remote_author = _get_or_create_remote_author(author_data)
-        except Exception:
-            continue
-
-        like_id = like_data.get("id")
-        if not like_id:
-            continue
-
-        from django.utils.dateparse import parse_datetime
-
-        published_str = like_data.get("published")
-        published_dt = parse_datetime(published_str) if published_str else timezone.now()
-
-        Like.objects.update_or_create(
-            id=like_id,
-            defaults={
-                "author": remote_author,
-                "author_fqid": author_data.get("id", author_data.get("url", "")),
-                "published": published_dt,
-                "object": comment_fqid,
-            },
-        )
+        _save_remote_like(like_data, comment_fqid)
