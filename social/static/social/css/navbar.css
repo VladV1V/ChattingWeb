@@ -1,9 +1,11 @@
+/* Reset */
 * {
     margin: 0;
     padding: 0;
     box-sizing: border-box;
 }
 
+/* Navbar */
 .navbar {
     position: fixed;
     top: 0;
@@ -17,10 +19,11 @@
     align-items: center;
     padding: 0 2rem;
     box-shadow: 0 2px 10px rgba(0,0,0,0.2);
-    z-index: 1000; /* Ensures it's always on top */
+    z-index: 1000;
     font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
 }
 
+/* Brand */
 .navbar-brand {
     font-size: 1.4rem;
     font-weight: bold;
@@ -40,22 +43,73 @@
     font-weight: bold;
 }
 
+/* Navbar list */
 .navbar-nav {
     list-style: none;
     display: flex;
     gap: 1.4rem;
 }
 
-.navbar-nav a {
+.navbar-nav li a {
     color: #ecf0f1;
     text-decoration: none;
     font-weight: 500;
 }
 
-.navbar-nav a:hover {
+.navbar-nav li a:hover {
     color: #3498db;
 }
 
+.logout-btn {
+    background: none;
+    border: none;
+    color: #ecf0f1;
+    cursor: pointer;
+    font: inherit;
+    padding: 0;
+}
+
+/* Hamburger */
+.hamburger {
+    display: none;
+    font-size: 2rem;
+    background: none;
+    border: none;
+    color: white;
+    cursor: pointer;
+}
+
+/* Content wrapper */
 .content-wrapper {
     padding-top: 60px;
+}
+
+/* Mobile view */
+@media (max-width: 768px) {
+    .hamburger {
+        display: block;
+    }
+
+    .navbar-nav {
+        position: fixed;
+        top: 60px;
+        left: -250px; /* hidden by default */
+        width: 250px;
+        height: 100%;
+        background: #0f1720;
+        flex-direction: column;
+        gap: 1rem;
+        padding: 2rem;
+        transition: left 0.3s ease;
+        z-index: 999;
+    }
+
+    .navbar-nav.show {
+        left: 0;
+    }
+
+    .navbar-nav li a,
+    .navbar-nav li .logout-btn {
+        font-size: 1.1rem;
+    }
 }
