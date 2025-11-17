@@ -119,8 +119,12 @@ def _handle_inbox_entry(target_author, data):
 def _handle_inbox_comment(target_author, data):
     author_data = data["author"]
     remote_author = _get_or_create_remote_author(author_data)
+
     entry_fqid = data.get("entry")
+    entry_obj = Entry.objects.filter(fqid=entry_fqid).first()
+
     published_dt = parse_datetime(data.get("published")) if data.get("published") else timezone.now()
+
     Comment.objects.update_or_create(
         id=data["id"],
         defaults={
@@ -129,24 +133,33 @@ def _handle_inbox_comment(target_author, data):
             "comment": data.get("comment", ""),
             "content_type": data.get("contentType", "text/plain"),
             "published": published_dt,
-            "entry": entry_fqid,
+            "entry": entry_obj,
         },
     )
+
 
 
 def _handle_inbox_like(target_author, data):
     author_data = data["author"]
     remote_author = _get_or_create_remote_author(author_data)
+
+    object_fqid = data.get("object")
+
+    entry_obj = Entry.objects.filter(fqid=object_fqid).first()
+    comment_obj = Comment.objects.filter(id=object_fqid).first()
+
     published_dt = parse_datetime(data.get("published")) if data.get("published") else timezone.now()
+
     Like.objects.update_or_create(
         id=data["id"],
         defaults={
             "author": remote_author,
             "author_fqid": author_data["id"],
             "published": published_dt,
-            "object": data.get("object"),
+            "object": object_fqid, 
         },
     )
+
 
 
 def _handle_inbox_follow(target_author, data):
