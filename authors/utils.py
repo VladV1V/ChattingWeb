@@ -2,6 +2,7 @@ import requests
 from requests.auth import HTTPBasicAuth
 from authors.models import RemoteNode
 from urllib.parse import urlparse, urljoin
+from entries.models import Entry
 
 def _normalize_api_root(host: str) -> str:
     if not host:
@@ -236,3 +237,33 @@ def build_author_payload(author):
         "github": author.github or "",
         "profileImage": author.profile_image or "",
     }
+
+
+def fetch_remote_posts(author):
+    url = author.url.rstrip("/") + "/posts/"
+
+    try:
+        r = requests.get(url, headers={"Accept": "application/json"}, timeout=5)
+        if r.status_code != 200:
+            return
+
+        data = r.json()
+        items = data.get("items", [])
+
+        for item in items:
+            post_id = item.get("id")
+            if not post_id:
+                continue
+            Entry.objects.update_or_create(
+                id=post_id,
+                defaults={
+                    "author": author,
+                    "title": item.get("title", ""),
+                    "summary": item.get("description", item.get("title", "")),
+                    "content": item.get("content", ""),
+                    "content_type": item.get("contentType", "text/plain"),
+                    "visibility": item.get("visibility", "PUBLIC"),
+                }
+            )
+    except Exception:
+        pass
