@@ -216,17 +216,23 @@ def add_comment(*, request, me_author, entry_fqid, text: str):
 def _notify_like(like):
     inbox_url = _inbox_for_object(like.object)
     if not inbox_url:
+        print(f"[NOTIFY_LIKE] No inbox URL for object: {like.object}")
         return
     payload = build_like_object(like)
-    send_to_remote_inbox(inbox_url, payload)
+    print(f"[NOTIFY_LIKE] Sending to {inbox_url}")
+    result = send_to_remote_inbox(inbox_url, payload)
+    print(f"[NOTIFY_LIKE] Result: {result}")
 
 
 def _notify_comment(comment):
     inbox_url = _inbox_for_object(comment.entry)
     if not inbox_url:
+        print(f"[NOTIFY_COMMENT] No inbox URL for entry: {comment.entry}")
         return
     payload = build_comment_object(comment)
-    send_to_remote_inbox(inbox_url, payload)
+    print(f"[NOTIFY_COMMENT] Sending to {inbox_url}")
+    result = send_to_remote_inbox(inbox_url, payload)
+    print(f"[NOTIFY_COMMENT] Result: {result}")
 
 
 def _is_remote_author(author):

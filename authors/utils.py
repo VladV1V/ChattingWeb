@@ -51,25 +51,32 @@ def _netloc_aliases(netloc: str) -> list:
 
 # Find matching remote instance based on instance in admin panel
 def get_remote_node_for_url(url):
-    parsed = urlparse(url)
-    scheme = parsed.scheme or "http"
-    for alias in _netloc_aliases(parsed.netloc):
-        node_base = f"{scheme}://{alias}"
-        try:
-            return RemoteNode.objects.get(
-                url__startswith=node_base,
-                is_active=True
-            )
-        except RemoteNode.DoesNotExist:
-            continue
+    """Find a RemoteNode whose URL is a prefix of the given URL."""
+    if not url:
+        return None
+    
+    # Try to find a node whose URL matches the beginning of this URL
+    nodes = RemoteNode.objects.filter(is_active=True).order_by('-url')  # Longest first
+    for node in nodes:
+        node_url = node.url.rstrip('/')
+        check_url = url.rstrip('/')
+        if check_url.startswith(node_url):
+            print(f"[GET_REMOTE_NODE] Matched {node.display_name} ({node_url}) for {url}")
+            return node
+    
+    print(f"[GET_REMOTE_NODE] No node found for {url}")
     return None
 
 
 def send_to_remote_inbox(inbox_url, payload):
     remote_node = get_remote_node_for_url(inbox_url)
     if not remote_node:
+        print(f"[SEND_REMOTE] No remote node configured for {inbox_url}")
         return False
 
+    print(f"[SEND_REMOTE] Using node: {remote_node.display_name} (user: {remote_node.username})")
+    print(f"[SEND_REMOTE] Payload type: {payload.get('type')}")
+    
     try:
         response = requests.post(
             inbox_url,
@@ -78,12 +85,15 @@ def send_to_remote_inbox(inbox_url, payload):
             headers={"Content-Type": "application/json", "Accept": "application/json"},
             timeout=10,
         )
+        print(f"[SEND_REMOTE] Response status: {response.status_code}")
         if response.status_code not in (200, 201, 202):
-            print(f"Remote inbox {inbox_url} responded with {response.status_code}: {response.text[:200]}")
+            print(f"[SEND_REMOTE] ERROR: Remote inbox {inbox_url} responded with {response.status_code}")
+            print(f"[SEND_REMOTE] Response: {response.text[:500]}")
             return False
+        print(f"[SEND_REMOTE] SUCCESS: Notification sent")
         return True
     except requests.RequestException as exc:
-        print(f"Error sending to remote inbox {inbox_url}: {exc}")
+        print(f"[SEND_REMOTE] EXCEPTION: Error sending to remote inbox {inbox_url}: {exc}")
         return False
 
 
