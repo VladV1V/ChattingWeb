@@ -253,6 +253,16 @@ def _inbox_for_object(object_fqid):
     local_root = getattr(settings, "LOCAL_API_ROOT", "").rstrip("/")
     if local_root and object_fqid.startswith(local_root):
         return None
+    
+    if "/comments/" in object_fqid:
+        comment = Comment.objects.filter(id=object_fqid).first()
+        if comment and comment.entry:
+                entry_parts = comment.entry.split("/authors/", 1)
+                if len(entry_parts) == 2:
+                    base = entry_parts[0]
+                    author_fragment = entry_parts[1].split("/")[0]
+                    return f"{base}/authors/{author_fragment}/inbox"
+                
     parts = object_fqid.split("/authors/", 1)
     if len(parts) != 2:
         return None
@@ -270,12 +280,16 @@ def sync_remote_author_entries(author):
 def _pull_remote_entries(author):
     api_root = get_author_api_root(author)
     if not api_root:
+        print("❌ No API root found, cannot pull entries")
         return
     node = get_remote_node_for_url(api_root)
+    print(f"🔍 Remote node: {node}")
     if not node:
+        print("❌ No remote node found for this API root")
         return
     serial = get_author_serial(author)
     url = f"{api_root}/authors/{serial}/entries"
+    print(f"🔍 Fetching entries from: {url}")
     try:
         response = requests.get(
             url,
