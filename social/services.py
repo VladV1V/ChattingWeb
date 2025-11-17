@@ -1,8 +1,10 @@
 from uuid import uuid4
+import requests
 from django.conf import settings
 from django.db import transaction
 from django.utils import timezone
 from django.shortcuts import get_object_or_404
+from requests.auth import HTTPBasicAuth
 
 from authors.models import Author
 from entries.models import Entry
@@ -12,7 +14,9 @@ from authors.utils import (
     build_comment_object,
     build_follow_object,
     get_author_api_root,
+    get_remote_node_for_url,
 )
+from authors.api_views import store_entry_payload
 from .models import Follow, Like, Comment
 
 # Helpers
@@ -86,6 +90,11 @@ def follow(from_author, to_author):
             from_author=from_author, to_author=to_author,
             defaults={'status': 'pending'}
         )
+    if _is_remote_author(to_author):
+        if follow_obj.status != "approved":
+            follow_obj.status = "approved"
+            follow_obj.save(update_fields=["status"])
+        _pull_remote_entries(to_author)
     if created and _is_remote_author(to_author):
         summary = f"{from_author.display_name} wants to follow {to_author.display_name}"
         payload = build_follow_object(follow_obj, summary)
@@ -230,3 +239,43 @@ def _inbox_for_object(object_fqid):
     author_fragment = parts[1].split("/")[0]
     base = parts[0]
     return f"{base}/authors/{author_fragment}/inbox"
+
+
+def _pull_remote_entries(author):
+    api_root = get_author_api_root(author)
+    if not api_root:
+        return
+    node = get_remote_node_for_url(api_root)
+    if not node:
+        return
+    url = f"{api_root}/authors/{author.id}/entries"
+    try:
+        response = requests.get(
+            url,
+            auth=HTTPBasicAuth(node.username, node.password),
+            headers={"Accept": "application/json"},
+            timeout=10,
+        )
+    except requests.RequestException:
+        return
+    if response.status_code != 200:
+        return
+    try:
+        data = response.json()
+    except ValueError:
+        return
+    entries = _extract_entries(data)
+    for item in entries:
+        if isinstance(item, dict):
+            store_entry_payload(item)
+
+
+def _extract_entries(data):
+    if isinstance(data, list):
+        return data
+    if isinstance(data, dict):
+        for key in ("items", "entries", "results", "src", "data"):
+            value = data.get(key)
+            if isinstance(value, list):
+                return value
+    return []

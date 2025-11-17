@@ -77,7 +77,7 @@ def inbox_view(request, author_id):
     return JsonResponse({"message": "Accepted"}, status=202)
 
 
-def _handle_inbox_entry(target_author, data):
+def store_entry_payload(data):
     entry_id = data["id"]
     author_data = data["author"]
     remote_author = _get_or_create_remote_author(author_data)
@@ -108,6 +108,11 @@ def _handle_inbox_entry(target_author, data):
     published_value = published_dt or entry.published_at
     updated_value = updated_dt or published_value or timezone.now()
     Entry.objects.filter(pk=entry.pk).update(published_at=published_value, updated_at=updated_value)
+    return entry
+
+
+def _handle_inbox_entry(target_author, data):
+    store_entry_payload(data)
 
 
 def _handle_inbox_comment(target_author, data):

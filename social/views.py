@@ -13,6 +13,7 @@ from django.urls import reverse
 
 from authors.models import Author
 from entries.models import Entry
+from entries.views import stream as entries_stream
 from .models import Follow, Comment, Like
 
 # All core logics moved to social/services.py rn
@@ -307,4 +308,4 @@ def _safe_back_to_entry(request, author_serial, entry_serial):
     )
 
 def home(request):
-    return stream(request)
+    return entries_stream(request)

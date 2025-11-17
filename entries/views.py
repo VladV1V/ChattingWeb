@@ -5,22 +5,15 @@ from django.views.decorators.http import require_POST
 from django.http import Http404, HttpResponseForbidden, HttpResponseRedirect
 from django.shortcuts import get_object_or_404, render
 from django.urls import reverse
+from django.db.models import Count
+from django.utils import timezone
 from authors.models import Author
 from authors.utils import build_entry_object, send_to_remote_inbox, get_author_api_root
-from .constants import PUBLIC, DELETED, DEFAULT_CONTENT_TYPE, UNLISTED, FRIENDS
-from .forms import EntryForm
-from .models import Entry
-from social.models import Follow, Like, Comment
-
-from django.http import Http404
-from django.shortcuts import render, get_object_or_404
-from django.urls import reverse
-
-from django.db.models import Count
-
-from authors.models import Author
+from entries.constants import PUBLIC, DELETED, DEFAULT_CONTENT_TYPE, UNLISTED, FRIENDS
 from entries.models import Entry
 from social import services as svc
+from social.models import Follow, Like, Comment, EntryDelivery
+from .forms import EntryForm
 
 def get_author_or_404(author_id):
     return get_object_or_404(Author, id=author_id)
@@ -272,43 +265,63 @@ def create_entry(request, author_id):
     return render(request, 'entries/create.html', {'form': form, 'author': author})
 
 
+def _remote_inbox_for(author):
+    api_root = get_author_api_root(author)
+    if not api_root:
+        return ""
+    return f"{api_root}/authors/{author.id}/inbox"
+
+
+def _is_remote_recipient(entry_author, follower):
+    if follower.user_id is None:
+        return True
+    follower_root = get_author_api_root(follower)
+    author_root = get_author_api_root(entry_author)
+    return bool(follower_root and follower_root != author_root)
+
+
 def push_entry_to_followers(entry):
-    from entries.constants import PUBLIC, UNLISTED, FRIENDS
-
-    visibility = str(entry.visibility).upper()
-    if visibility not in {PUBLIC, UNLISTED, FRIENDS}:
-        return
-
-    approved_follows = Follow.objects.filter(
-        to_author=entry.author,
-        status="approved",
-    ).select_related("from_author")
-
-    if visibility == FRIENDS:
-        follower_ids = set(
-            Follow.objects.filter(
+    visibility = str(entry.visibility or "").upper()
+    deliveries = list(EntryDelivery.objects.filter(entry=entry).select_related("recipient"))
+    history = {d.recipient for d in deliveries}
+    recipients = set()
+    if entry.is_deleted or visibility == DELETED:
+        recipients |= history
+    else:
+        if visibility in {PUBLIC, UNLISTED, FRIENDS}:
+            followers_qs = Follow.objects.filter(
                 to_author=entry.author,
                 status="approved",
-            ).values_list("from_author_id", flat=True)
-        )
-        following_ids = set(
-            Follow.objects.filter(
-                from_author=entry.author,
-                status="approved",
-            ).values_list("to_author_id", flat=True)
-        )
-        mutual_ids = follower_ids & following_ids
-        approved_follows = approved_follows.filter(from_author_id__in=mutual_ids)
-
+            ).select_related("from_author")
+            if visibility == FRIENDS:
+                mutual_ids = set(
+                    Follow.objects.filter(
+                        from_author=entry.author,
+                        status="approved",
+                    ).values_list("to_author_id", flat=True)
+                )
+                followers_qs = followers_qs.filter(from_author_id__in=mutual_ids)
+            for relation in followers_qs:
+                follower = relation.from_author
+                if _is_remote_recipient(entry.author, follower):
+                    recipients.add(follower)
+        recipients |= history
+    if not recipients:
+        return
     payload = build_entry_object(entry)
-    author_api_root = get_author_api_root(entry.author)
-    for follow in approved_follows:
-        follower = follow.from_author
-        follower_api_root = get_author_api_root(follower)
-        if not follower_api_root:
+    visibility_value = visibility
+    if entry.is_deleted and visibility_value != DELETED:
+        visibility_value = DELETED
+    for follower in recipients:
+        inbox_url = _remote_inbox_for(follower)
+        if not inbox_url:
             continue
-        is_remote = follower.user_id is None or follower_api_root != author_api_root
-        if not is_remote:
-            continue
-        inbox_url = f"{follower_api_root}/authors/{follower.id}/inbox"
-        send_to_remote_inbox(inbox_url, payload)
+        if send_to_remote_inbox(inbox_url, payload):
+            EntryDelivery.objects.update_or_create(
+                entry=entry,
+                recipient=follower,
+                defaults={
+                    "last_visibility": visibility_value,
+                    "last_sent_at": timezone.now(),
+                },
+            )

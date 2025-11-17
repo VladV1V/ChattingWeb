@@ -1,5 +1,6 @@
 from django.db import models
 from authors.models import Author
+from entries.constants import VISIBILITY_CHOICES
 
 # TODO: implement APIs using current models
 
@@ -37,3 +38,13 @@ class Follow(models.Model):
 
     class Meta:
         unique_together = ('from_author', 'to_author')
+
+
+class EntryDelivery(models.Model):
+    entry = models.ForeignKey("entries.Entry", on_delete=models.CASCADE, related_name="deliveries")
+    recipient = models.ForeignKey(Author, on_delete=models.CASCADE, related_name="delivered_entries")
+    last_visibility = models.CharField(max_length=10, choices=VISIBILITY_CHOICES)
+    last_sent_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        unique_together = ("entry", "recipient")
