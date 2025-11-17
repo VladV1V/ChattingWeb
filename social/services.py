@@ -49,7 +49,7 @@ def get_entry(author_serial, entry_serial):
     author = get_object_or_404(Author, id=author_serial)
     return get_object_or_404(Entry, id=entry_serial, author=author)
 
-def can_view_entry(user, entry):
+def can_view_entry_on_profile(user, entry):
     if getattr(entry, "is_deleted", False) or entry.visibility == "DELETED":
         return user.is_authenticated and (user.is_staff or user == entry.author.user)
     if entry.visibility in ("PUBLIC"):
@@ -73,7 +73,7 @@ def can_view_entry(user, entry):
         return getattr(user, "is_staff", False) or user == entry.author.user or is_friend(entry.author, me)
     return False
 
-def can_view_entry_on_profile(user, entry):
+def can_view_entry(user, entry):
     if getattr(entry, "is_deleted", False) or entry.visibility == "DELETED":
         return user.is_authenticated and (user.is_staff or user == entry.author.user)
     if entry.visibility == "UNLISTED":
