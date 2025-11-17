@@ -216,7 +216,7 @@ def entry_delete(request, author_id, entry_id):
         entry.visibility = DELETED
         entry.save()
 
-        push_entry_to_followers(entry)
+        notify_all_nodes_of_deletion(entry)
 
         return HttpResponseRedirect("/")
 
@@ -287,10 +287,8 @@ def push_entry_to_followers(entry):
     visibility = str(entry.visibility or "").upper()
     deliveries = list(EntryDelivery.objects.filter(entry=entry).select_related("recipient"))
     history = {d.recipient for d in deliveries}
-    print(f"Previous delivery history: {len(history)} recipients")
     recipients = set()
     if entry.is_deleted or visibility == DELETED:
-        print("Entry is deleted, sending to all previous recipients")
         recipients |= history
     else:
         if visibility in {PUBLIC, UNLISTED, FRIENDS}:
@@ -311,21 +309,17 @@ def push_entry_to_followers(entry):
                 if _is_remote_recipient(entry.author, follower):
                     recipients.add(follower)
         recipients |= history
-    print(f"Total recipients: {len(recipients)}")
     if not recipients:
         return
     payload = build_entry_object(entry)
-    print(f"Payload visibility: {payload.get('visibility')}")
     visibility_value = visibility
     if entry.is_deleted and visibility_value != DELETED:
         visibility_value = DELETED
     for follower in recipients:
         inbox_url = _remote_inbox_for(follower)
-        print(f"Sending to {follower.display_name} at {inbox_url}")
         if not inbox_url:
             continue
         if send_to_remote_inbox(inbox_url, payload):
-            print(f"Successfully sent to {follower.display_name}")
             EntryDelivery.objects.update_or_create(
                 entry=entry,
                 recipient=follower,
@@ -334,5 +328,19 @@ def push_entry_to_followers(entry):
                     "last_sent_at": timezone.now(),
                 },
             )
+
+def notify_all_nodes_of_deletion(entry):
+    from authors.models import RemoteNode
+    from authors.utils import build_entry_object, send_to_remote_inbox
+
+    remote_nodes = RemoteNode.objects.filter(is_active=True)
+    
+    payload = build_entry_object(entry)
+    
+    for node in remote_nodes:
+        inbox_url = f"{node.api_root.rstrip('/')}/authors/{entry.author.id}/inbox"
+        print(f"Sending deletion to {node.api_root}")
+        if send_to_remote_inbox(inbox_url, payload):
+            print(f"Deletion sent to {node.api_root}")
         else:
-            print(f"Failed to send to {follower.display_name}")
+            print(f"Failed to send deletion to {node.api_root}")
