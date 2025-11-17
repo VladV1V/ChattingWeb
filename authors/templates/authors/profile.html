@@ -56,17 +56,16 @@
 </div>
 
 {% for post in posts %}
+<a href="{% url 'entries:detail' author_id=author.id entry_id=post.id %}" class="post-link">
     <div class="post">
-        <h3>
-            <a href="{% url 'entries:detail' author_id=author.id entry_id=post.id %}">
-                {{ post.title|default:"Untitled" }}
-            </a>
-        </h3>
+        <h3>{{ post.title|default:"Untitled" }}</h3>
         <p>{{ post.content|truncatewords:30 }}</p>
         <small>Published: {{ post.published_at|date:"M d, Y" }}</small>
     </div>
+</a>
 {% empty %}
     <p>No visible posts.</p>
 {% endfor %}
+
 
 {% endblock %}
