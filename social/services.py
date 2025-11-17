@@ -53,15 +53,15 @@ def get_entry(author_serial, entry_serial):
 def can_view_entry_on_profile(user, entry):
     if getattr(entry, "is_deleted", False) or entry.visibility == "DELETED":
         return user.is_authenticated and (user.is_staff or user == entry.author.user)
-    if entry.visibility in ("PUBLIC"):
+    if entry.visibility == "PUBLIC":
         return True
     if entry.visibility == "UNLISTED":
         if not user.is_authenticated:
             return False
         me = getattr(user, "author", None)
         if me is None:
-            return getattr(user, "is_staff", False) or user == entry.author.user
-        return getattr(user, "is_staff", False) or user == entry.author.user or is_following(me, entry.author)
+            return user == entry.author.user
+        return (user == entry.author.user) or is_following(me, entry.author)
     #This code was revised using ChatGPT5, "how do I ensure the entry is visible to mutual followers and the author only?",Accessed 2-11-2025
     #The entry is visible to only the author or mutual followers:
     if entry.visibility == "FRIENDS":
@@ -70,8 +70,8 @@ def can_view_entry_on_profile(user, entry):
         #404 error is avoided if the viewer has no 'author' attribute 
         me = getattr(user, "author", None)
         if me is None:
-            return getattr(user, "is_staff", False) or user == entry.author.user
-        return getattr(user, "is_staff", False) or user == entry.author.user or is_friend(entry.author, me)
+            return user == entry.author.user
+        return user == entry.author.user or is_friend(entry.author, me)
     return False
 
 def can_view_entry(user, entry):
