@@ -59,7 +59,7 @@ class Entry(models.Model):
     def save(self, *args, **kwargs):
         host = self.author.host.rstrip("/") if getattr(self.author, "host", None) else ""
         if not self.fqid and host:
-            self.fqid = f"{host}/authors/{self.author.id}/entries/{self.id or uuid.uuid4()}"
+            self.fqid = f"{host}/api/authors/{self.author.id}/posts/{self.id or uuid.uuid4()}"
         if self.fqid:
             if not self.source:
                 self.source = self.fqid
