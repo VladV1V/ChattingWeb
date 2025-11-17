@@ -489,3 +489,127 @@ class TestSocialIntegration(TestCase):
         notify_comment.assert_called_once()
         self.assertEqual(notify_comment.call_args[0][0].entry, remote_entry_fqid)
         self.assertEqual(comment.entry, remote_entry_fqid)
+
+    @patch("social.services.requests.get")
+    def test_pull_remote_likes_syncs_correctly(self, mock_get):
+        from unittest.mock import Mock
+        from authors.models import RemoteNode
+        
+        node = RemoteNode.objects.create(
+            url="https://remote/api",
+            username="node",
+            password="secret",
+            is_active=True,
+            display_name="Remote"
+        )
+        
+        remote_author = Author.objects.create(
+            display_name="Remote Author",
+            host="https://remote/api",
+            url=f"https://remote/api/authors/{uuid.uuid4()}",
+            user=None,
+            is_approved=True,
+        )
+        remote_entry_fqid = f"https://remote/api/authors/{remote_author.id}/entries/{uuid.uuid4()}"
+        remote_entry = Entry.objects.create(
+            author=remote_author,
+            title="Remote Entry",
+            content="body",
+            visibility="PUBLIC",
+            fqid=remote_entry_fqid,
+        )
+        
+        # Mock the likes response
+        liker_id = str(uuid.uuid4())
+        likes_response = Mock()
+        likes_response.status_code = 200
+        likes_response.json.return_value = {
+            "type": "likes",
+            "items": [
+                {
+                    "type": "like",
+                    "id": f"https://remote/api/likes/{uuid.uuid4()}",
+                    "author": {
+                        "type": "author",
+                        "id": f"https://remote/api/authors/{liker_id}",
+                        "displayName": "Remote Liker",
+                        "host": "https://remote/api",
+                        "url": f"https://remote/api/authors/{liker_id}",
+                    },
+                    "object": remote_entry_fqid,
+                    "published": "2025-01-01T00:00:00Z",
+                }
+            ]
+        }
+        mock_get.return_value = likes_response
+        
+        # Pull remote likes
+        from social.services import _pull_remote_likes
+        _pull_remote_likes(remote_entry, node)
+        
+        # Verify like was stored
+        likes = Like.objects.filter(object=remote_entry_fqid)
+        self.assertEqual(likes.count(), 1)
+        self.assertEqual(likes[0].author.display_name, "Remote Liker")
+        
+    @patch("social.services.requests.get")
+    def test_pull_remote_comments_syncs_correctly(self, mock_get):
+        from unittest.mock import Mock
+        from authors.models import RemoteNode
+        
+        node = RemoteNode.objects.create(
+            url="https://remote/api",
+            username="node",
+            password="secret",
+            is_active=True,
+            display_name="Remote"
+        )
+        
+        remote_author = Author.objects.create(
+            display_name="Remote Author",
+            host="https://remote/api",
+            url=f"https://remote/api/authors/{uuid.uuid4()}",
+            user=None,
+            is_approved=True,
+        )
+        remote_entry_fqid = f"https://remote/api/authors/{remote_author.id}/entries/{uuid.uuid4()}"
+        remote_entry = Entry.objects.create(
+            author=remote_author,
+            title="Remote Entry",
+            content="body",
+            visibility="PUBLIC",
+            fqid=remote_entry_fqid,
+        )
+        
+        commenter_id = str(uuid.uuid4())
+        comments_response = Mock()
+        comments_response.status_code = 200
+        comments_response.json.return_value = {
+            "type": "comments",
+            "items": [
+                {
+                    "type": "comment",
+                    "id": f"https://remote/api/comments/{uuid.uuid4()}",
+                    "author": {
+                        "type": "author",
+                        "id": f"https://remote/api/authors/{commenter_id}",
+                        "displayName": "Remote Commenter",
+                        "host": "https://remote/api",
+                        "url": f"https://remote/api/authors/{commenter_id}",
+                    },
+                    "comment": "Great post!",
+                    "contentType": "text/plain",
+                    "published": "2025-01-01T00:00:00Z",
+                    "entry": remote_entry_fqid,
+                }
+            ]
+        }
+        mock_get.return_value = comments_response
+
+        from social.services import _pull_remote_comments
+        _pull_remote_comments(remote_entry, node)
+
+        comments = Comment.objects.filter(entry=remote_entry_fqid)
+        self.assertEqual(comments.count(), 1)
+        self.assertEqual(comments[0].comment, "Great post!")
+        self.assertEqual(comments[0].author.display_name, "Remote Commenter")
