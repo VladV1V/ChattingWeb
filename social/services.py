@@ -52,10 +52,10 @@ def get_entry(author_serial, entry_serial):
 
 
 def can_view_entry(user, entry):
-    if entry.visibility == "UNLISTED":
-        return True
     if getattr(entry, "is_deleted", False) or entry.visibility == "DELETED":
         return user.is_authenticated and (user.is_staff or user == entry.author.user)
+    if entry.visibility == "UNLISTED":
+        return True
     if entry.visibility in ("PUBLIC"):
         return True
     #This code was revised using ChatGPT5, "how do I ensure the entry is visible to mutual followers and the author only?",Accessed 2-11-2025

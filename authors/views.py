@@ -80,10 +80,6 @@ def profile_view(request, author_id):
         'pending_requests_count': pending_requests_count,
     })
 
-
-
-
-
 def authors_list_view(request):
     authors = Author.objects.all().order_by('display_name')
     paginator = Paginator(authors, 10)  # 10 per page
