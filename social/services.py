@@ -239,14 +239,34 @@ def add_comment(*, request, me_author, entry_fqid, text: str):
 
 
 def _notify_like(like):
-    inbox_url = _inbox_for_object(like.object)
-    if not inbox_url:
+    payload = build_like_object(like)
+
+    inbox_urls = []
+    primary_inbox = _inbox_for_object(like.object)
+    if primary_inbox:
+        inbox_urls.append(primary_inbox)
+
+    comment_author_inbox = _remote_comment_author_inbox(like.object)
+    if comment_author_inbox:
+        inbox_urls.append(comment_author_inbox)
+
+    if not inbox_urls:
         print(f"[NOTIFY_LIKE] No inbox URL for object: {like.object}")
         return
-    payload = build_like_object(like)
-    print(f"[NOTIFY_LIKE] Sending to {inbox_url}")
-    result = send_to_remote_inbox(inbox_url, payload)
-    print(f"[NOTIFY_LIKE] Result: {result}")
+
+    sent_any = False
+    seen = set()
+    for inbox_url in inbox_urls:
+        if not inbox_url or inbox_url in seen:
+            continue
+        seen.add(inbox_url)
+        print(f"[NOTIFY_LIKE] Sending to {inbox_url}")
+        result = send_to_remote_inbox(inbox_url, payload)
+        sent_any = sent_any or result
+        print(f"[NOTIFY_LIKE] Result: {result}")
+
+    if not sent_any:
+        print(f"[NOTIFY_LIKE] Failed to notify any inbox for object: {like.object}")
 
 
 def _notify_comment(comment):
@@ -294,6 +314,19 @@ def _inbox_for_object(object_fqid):
     author_fragment = parts[1].split("/")[0]
     base = parts[0]
     return f"{base}/authors/{author_fragment}/inbox"
+
+
+def _remote_comment_author_inbox(comment_fqid):
+    if not comment_fqid:
+        return None
+    comment = (
+        Comment.objects.select_related("author")
+        .filter(id=comment_fqid)
+        .first()
+    )
+    if not comment or not comment.author or not _is_remote_author(comment.author):
+        return None
+    return _inbox_for_author(comment.author)
 
 
 def sync_remote_author_entries(author):
@@ -490,25 +523,31 @@ def _pull_remote_comments(entry, node):
             },
         )
 
-        likes_payload = comment_data.get("likes")
-        embedded_likes = []
-        if isinstance(likes_payload, dict):
-            embedded_likes = _extract_items(likes_payload)
-        elif isinstance(likes_payload, list):
-            embedded_likes = likes_payload
-        for like_data in embedded_likes:
-            _save_remote_like(like_data, comment_id)
+        likes_url = None
+        likes_field = comment_data.get("likes") or comment_data.get("like")
+        if isinstance(likes_field, str):
+            likes_url = likes_field
+        elif isinstance(likes_field, dict):
+            likes_url = likes_field.get("id") or likes_field.get("url")
+        elif isinstance(likes_field, list):
+            for like_data in likes_field:
+                _save_remote_like(like_data, comment_id)
 
-        likes_source = comment_data.get("url") or comment_data.get("id")
-        _pull_remote_comment_likes(comment_id, node, likes_source)
+        if likes_url:
+            comment_like_alias, _ = entry_fqid_aliases(entry)
+            Like.objects.filter(object=comment_id, author_fqid__startswith=likes_url).delete()
+            _pull_remote_comment_likes(comment_id, node, likes_url)
+        else:
+            _pull_remote_comment_likes(comment_id, node, comment_id)
 
 
-def _pull_remote_comment_likes(comment_fqid, node, likes_source=None):
+def _pull_remote_comment_likes(comment_fqid, node, likes_source):
     if not comment_fqid:
         return
 
-    likes_url_base = likes_source or comment_fqid
-    likes_url = f"{likes_url_base.rstrip('/')}/likes"
+    likes_url = likes_source
+    if not likes_url.endswith("/likes"):
+        likes_url = f"{likes_url.rstrip('/')}/likes"
     like_node = get_remote_node_for_url(likes_url) or node
     try:
         response = requests.get(
