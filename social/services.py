@@ -261,6 +261,12 @@ def _inbox_for_object(object_fqid):
     return f"{base}/authors/{author_fragment}/inbox"
 
 
+def sync_remote_author_entries(author):
+    if not author or not _is_remote_author(author):
+        return
+    _pull_remote_entries(author)
+
+
 def _pull_remote_entries(author):
     api_root = get_author_api_root(author)
     if not api_root:

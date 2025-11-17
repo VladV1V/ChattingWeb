@@ -16,6 +16,9 @@ from entries.models import Entry
 from entries.views import stream as entries_stream
 from .models import Follow, Comment, Like
 
+from authors.api_views import inbox_view
+
+
 # All core logics moved to social/services.py rn
 from . import services as svc
 
@@ -290,7 +293,8 @@ def create_comment_like(request, comment_fqid):
 # Inbox stub (federation)
 
 def author_inbox(request, author_serial):
-    return JsonResponse({"message": "Not implemented."}, status=501)
+    return inbox_view(request, author_id=author_serial)
+
 
 def _safe_back_to_entry(request, author_serial, entry_serial):
     """
