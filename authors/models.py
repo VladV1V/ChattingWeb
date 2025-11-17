@@ -1,7 +1,16 @@
 import uuid
-
+from django.conf import settings
 from django.contrib.auth.models import User
 from django.db import models
+
+
+def _local_api_host():
+    root = getattr(settings, "LOCAL_API_ROOT", "")
+    root = (root or "").strip()
+    if not root:
+        return ""
+    return root.rstrip("/") + "/"
+
 
 class Author(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
@@ -15,10 +24,16 @@ class Author(models.Model):
     is_approved = models.BooleanField(default=False)
 
     def save(self, *args, **kwargs):
-        if not self.url:
-            self.url = f"{self.host.rstrip('/')}/authors/{self.id}"
+        if self.user_id:
+            local_host = _local_api_host()
+            if local_host:
+                self.host = local_host
+        if self.host:
+            base = self.host.rstrip("/")
+            if self.user_id or not self.url:
+                self.url = f"{base}/authors/{self.id}"
         if not self.display_name:
-            self.display_name = self.user.username if self.user else 'Unknown'
+            self.display_name = self.user.username if self.user else "Unknown"
         super().save(*args, **kwargs)
 
 class RemoteNode(models.Model):

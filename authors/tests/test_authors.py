@@ -1,5 +1,5 @@
 import uuid
-from django.test import TestCase
+from django.test import TestCase, override_settings
 from django.urls import reverse
 from django.contrib.auth.models import User
 
@@ -228,4 +228,22 @@ class AuthorTest(TestCase):
 
         self.assertIn("not-a-url", html)
         self.assertIn("%%%bad$$$", html)
+
+    @override_settings(LOCAL_API_ROOT="https://example.com/api")
+    def test_local_author_host_uses_setting(self):
+        user = User.objects.create_user(username="second", password="pw")
+        author = Author.objects.create(user=user, display_name="Second")
+        self.assertEqual(author.host, "https://example.com/api/")
+        expect_url = f"https://example.com/api/authors/{author.id}"
+        self.assertEqual(author.url, expect_url)
+
+    @override_settings(LOCAL_API_ROOT="https://example.com/api")
+    def test_remote_author_host_preserved(self):
+        author = Author.objects.create(
+            display_name="Remote",
+            host="http://remote/api/",
+            url="http://remote/api/authors/abc",
+        )
+        self.assertEqual(author.host, "http://remote/api/")
+        self.assertEqual(author.url, "http://remote/api/authors/abc")
 
