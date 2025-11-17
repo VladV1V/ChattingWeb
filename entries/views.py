@@ -1,4 +1,3 @@
-# Used cursor to generate code and fix some issues. 
 import re
 from django.contrib.auth.decorators import login_required
 from django.views.decorators.http import require_POST
@@ -64,7 +63,7 @@ def entry_create(request, author_id):
                 entry.is_deleted = False
             entry.save()
 
-            push_entry_to_followers(entry) # TODO: Doesnt work
+            push_entry_to_followers(entry)
 
             return HttpResponseRedirect(entry.get_absolute_url())
     else:
@@ -100,11 +99,9 @@ def entry_detail(request, author_id, entry_id):
     likes_qs = Like.objects.filter(object__in=entry_aliases).order_by("published")
     comments_qs = Comment.objects.filter(entry__in=entry_aliases).order_by("published")
 
-    # permissions
     user_can_like = svc.can_like_entry(request.user, entry)
     user_can_comment = svc.can_comment_on(request.user, entry)
 
-    # entry-level "already liked"
     user_already_liked = False
     me_author = None
     if request.user.is_authenticated and user_can_like:
@@ -116,13 +113,11 @@ def entry_detail(request, author_id, entry_id):
         except Exception:
             user_already_liked = False
 
-    # --- comment like counts + per-comment "already liked" ---
     comment_like_counts = {}
     comments_already_liked = set()
     comment_ids = list(comments_qs.values_list("id", flat=True))
 
     if comment_ids:
-        # counts
         for row in (
             Like.objects.filter(object__in=comment_ids)
             .values("object")
@@ -130,7 +125,6 @@ def entry_detail(request, author_id, entry_id):
         ):
             comment_like_counts[row["object"]] = row["cnt"]
 
-        # which ones this user already liked
         if me_author:
             comments_already_liked = set(
                 Like.objects.filter(author=me_author, object__in=comment_ids).values_list(
@@ -164,12 +158,12 @@ def entry_detail(request, author_id, entry_id):
             "user_can_like": user_can_like,
             "user_can_comment": user_can_comment,
             "user_already_liked": user_already_liked,
-            "comments_already_liked": comments_already_liked,  # <- used to disable per-comment button
+            "comments_already_liked": comments_already_liked,
             "like_create_url": like_create_url,
             "comment_create_url": comment_create_url,
             "share_url": share_url,
             "can_share": can_share,
-            "current_path": request.get_full_path(),  # for PRG "next"
+            "current_path": request.get_full_path(),
         },
     )
 
@@ -196,7 +190,7 @@ def entry_edit(request, author_id, entry_id):
                 entry.is_deleted = False
             entry.save()
 
-            push_entry_to_followers(entry) # TODO: Doesnt work
+            push_entry_to_followers(entry)
 
             return HttpResponseRedirect(entry.get_absolute_url())
     else:
@@ -222,7 +216,7 @@ def entry_delete(request, author_id, entry_id):
         entry.visibility = DELETED
         entry.save()
 
-        push_entry_to_followers(entry)  # Will send with DELETED visibility TODO: Doesnt work
+        push_entry_to_followers(entry)
 
         return HttpResponseRedirect("/")
 
@@ -293,8 +287,10 @@ def push_entry_to_followers(entry):
     visibility = str(entry.visibility or "").upper()
     deliveries = list(EntryDelivery.objects.filter(entry=entry).select_related("recipient"))
     history = {d.recipient for d in deliveries}
+    print(f"Previous delivery history: {len(history)} recipients")
     recipients = set()
     if entry.is_deleted or visibility == DELETED:
+        print("Entry is deleted, sending to all previous recipients")
         recipients |= history
     else:
         if visibility in {PUBLIC, UNLISTED, FRIENDS}:
@@ -315,17 +311,21 @@ def push_entry_to_followers(entry):
                 if _is_remote_recipient(entry.author, follower):
                     recipients.add(follower)
         recipients |= history
+    print(f"Total recipients: {len(recipients)}")
     if not recipients:
         return
     payload = build_entry_object(entry)
+    print(f"Payload visibility: {payload.get('visibility')}")
     visibility_value = visibility
     if entry.is_deleted and visibility_value != DELETED:
         visibility_value = DELETED
     for follower in recipients:
         inbox_url = _remote_inbox_for(follower)
+        print(f"Sending to {follower.display_name} at {inbox_url}")
         if not inbox_url:
             continue
         if send_to_remote_inbox(inbox_url, payload):
+            print(f"Successfully sent to {follower.display_name}")
             EntryDelivery.objects.update_or_create(
                 entry=entry,
                 recipient=follower,
@@ -334,3 +334,5 @@ def push_entry_to_followers(entry):
                     "last_sent_at": timezone.now(),
                 },
             )
+        else:
+            print(f"Failed to send to {follower.display_name}")
