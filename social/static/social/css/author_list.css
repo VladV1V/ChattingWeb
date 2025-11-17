@@ -106,3 +106,60 @@ footer {
   font-size: 0.9rem;
 }
 
+.pagination {
+  margin-top: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.pagination-left,
+.pagination-right {
+  flex: 1;
+  display: flex;
+  gap: 10px;
+}
+
+.pagination-left {
+  justify-content: flex-start;
+}
+
+.pagination-right {
+  justify-content: flex-end;
+}
+
+.page-info {
+  flex: 0 0 auto;
+  padding: 6px 12px;
+  background-color: #f4f6f8;
+  border-radius: 20px;
+  color: #7f8c8d;
+  font-weight: 500;
+  text-align: center;
+}
+
+.page-info .page-number {
+  color: #3498db;
+  font-weight: 600;
+}
+
+.page-btn {
+  display: inline-block;
+  padding: 8px 14px;
+  background-color: #3498db;
+  color: #fff;
+  border-radius: 20px;
+  font-weight: 600;
+  text-decoration: none;
+  border: none;
+  cursor: pointer;
+  transition: background-color 0.2s ease, box-shadow 0.2s ease;
+  box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+}
+
+.page-btn:hover {
+  background-color: #2980b9;
+  text-decoration: none;
+  box-shadow: 0 2px 6px rgba(0,0,0,0.12);
+}

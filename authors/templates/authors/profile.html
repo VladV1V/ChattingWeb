@@ -24,12 +24,13 @@
 
             {% if user.is_authenticated and user.author.id != author.id %}
                 <form method="post" action="{% url 'social:follow_toggle' author.id %}">
-                    {% csrf_token %}
-                    <input type="hidden" name="next" value="{{ request.get_full_path }}">
-                    <button type="submit">
-                        {% if is_following %}Unfollow{% else %}Follow{% endif %}
-                    </button>
-                </form>
+                {% csrf_token %}
+                <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                <button type="submit" class="profile-follow-btn">
+                    {% if is_following %}Unfollow{% else %}Follow{% endif %}
+                </button>
+</form>
+
             {% endif %}
         </div>
     </div>

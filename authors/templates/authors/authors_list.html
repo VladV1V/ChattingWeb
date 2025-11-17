@@ -21,21 +21,31 @@
     {% endfor %}
   </ul>
 
-  {% if page_obj.has_other_pages %}
-    <div class="pagination">
+ {% if page_obj.has_other_pages %}
+  <div class="pagination">
+    <div class="pagination-left">
       {% if page_obj.has_previous %}
-        <a href="?page=1">&laquo; first</a>
-        <a href="?page={{ page_obj.previous_page_number }}">previous</a>
-      {% endif %}
-
-      Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}
-
-      {% if page_obj.has_next %}
-        <a href="?page={{ page_obj.next_page_number }}">next</a>
-        <a href="?page={{ page_obj.paginator.num_pages }}">last &raquo;</a>
+        <a href="?page=1" class="page-btn">&laquo; First</a>
+        <a href="?page={{ page_obj.previous_page_number }}" class="page-btn">Previous</a>
       {% endif %}
     </div>
-  {% endif %}
+
+    <span class="page-info">
+      Page <span class="page-number">{{ page_obj.number }}</span>
+      of
+      <span class="page-number">{{ page_obj.paginator.num_pages }}</span>
+    </span>
+
+    <div class="pagination-right">
+      {% if page_obj.has_next %}
+        <a href="?page={{ page_obj.next_page_number }}" class="page-btn">Next</a>
+        <a href="?page={{ page_obj.paginator.num_pages }}" class="page-btn">Last &raquo;</a>
+      {% endif %}
+    </div>
+  </div>
+{% endif %}
+
+
 </div>
 
 {% endblock %}
