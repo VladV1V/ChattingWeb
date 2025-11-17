@@ -43,30 +43,28 @@ def edit_profile(request, author_id):
 def profile_view(request, author_id):
     author = get_object_or_404(Author, id=author_id)
 
+    # Fetch remote posts if this is a remote author
     if author.user is None:
         fetch_remote_posts(author)
 
     # Get all entries by this author (including deleted ones)
-    all_entries = Entry.objects.filter(author=author , is_deleted=False).order_by('-published_at')
+    all_entries = Entry.objects.filter(author=author, is_deleted=False).order_by('-published_at')
 
-    #The following is revised from ChatGPT5, "how do I ensure this code hides FRIENDS posts from non-mutual followers and non-authors on the author profile?", Accessed 2-11-2025
-    #If the viewer is not the author or a mutual friend, then hide FRIENDS posts from the profile 
+    # Hide FRIENDS and UNLISTED posts for non-owners
     if not (
         request.user.is_authenticated
-        and (
-            (hasattr(request.user, "author") and request.user.author.id == author.id)
-            or (hasattr(request.user, "author") and follow_svc.is_friend(author, request.user.author))
-        )
+        and hasattr(request.user, "author")
+        and request.user.author.id == author.id
     ):
-        all_entries = all_entries.exclude(visibility="FRIENDS")
-    
-    
-    # Filter only those the current user is allowed to see
+        all_entries = all_entries.exclude(visibility__in=["FRIENDS", "UNLISTED"])
+
+    # Filter only entries the current user is allowed to see
     visible_posts = [
         entry for entry in all_entries
         if svc.can_view_entry(request.user, entry)
     ]
 
+    # Determine following / pending requests
     is_following = False
     pending_requests_count = 0
     if request.user.is_authenticated and hasattr(request.user, "author"):
