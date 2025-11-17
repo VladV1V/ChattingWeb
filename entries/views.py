@@ -130,7 +130,10 @@ def entry_detail(request, author_id, entry_id):
     # --- comment like counts + per-comment "already liked" ---
     comment_like_counts = {}
     comments_already_liked = set()
-    comment_ids = list(comments_qs.values_list("id", flat=True))
+    if isinstance(comments_qs, list):
+        comment_ids = [comment['id'] for comment in comments_qs]
+    else:
+        comment_ids = list(comments_qs.values_list("id", flat=True))
 
     if comment_ids:
         # counts
