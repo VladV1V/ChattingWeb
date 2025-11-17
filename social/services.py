@@ -499,18 +499,21 @@ def _pull_remote_comments(entry, node):
         for like_data in embedded_likes:
             _save_remote_like(like_data, comment_id)
 
-        _pull_remote_comment_likes(comment_id, node)
+        likes_source = comment_data.get("url") or comment_data.get("id")
+        _pull_remote_comment_likes(comment_id, node, likes_source)
 
 
-def _pull_remote_comment_likes(comment_fqid, node):
+def _pull_remote_comment_likes(comment_fqid, node, likes_source=None):
     if not comment_fqid:
         return
 
-    likes_url = f"{comment_fqid}/likes"
+    likes_url_base = likes_source or comment_fqid
+    likes_url = f"{likes_url_base.rstrip('/')}/likes"
+    like_node = get_remote_node_for_url(likes_url) or node
     try:
         response = requests.get(
             likes_url,
-            auth=HTTPBasicAuth(node.username, node.password),
+            auth=HTTPBasicAuth(like_node.username, like_node.password) if like_node else None,
             headers={"Accept": "application/json"},
             timeout=10,
         )
