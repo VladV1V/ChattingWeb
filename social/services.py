@@ -490,25 +490,31 @@ def _pull_remote_comments(entry, node):
             },
         )
 
-        likes_payload = comment_data.get("likes")
-        embedded_likes = []
-        if isinstance(likes_payload, dict):
-            embedded_likes = _extract_items(likes_payload)
-        elif isinstance(likes_payload, list):
-            embedded_likes = likes_payload
-        for like_data in embedded_likes:
-            _save_remote_like(like_data, comment_id)
+        likes_url = None
+        likes_field = comment_data.get("likes") or comment_data.get("like")
+        if isinstance(likes_field, str):
+            likes_url = likes_field
+        elif isinstance(likes_field, dict):
+            likes_url = likes_field.get("id") or likes_field.get("url")
+        elif isinstance(likes_field, list):
+            for like_data in likes_field:
+                _save_remote_like(like_data, comment_id)
 
-        likes_source = comment_data.get("url") or comment_data.get("id")
-        _pull_remote_comment_likes(comment_id, node, likes_source)
+        if likes_url:
+            comment_like_alias, _ = entry_fqid_aliases(entry)
+            Like.objects.filter(object=comment_id, author_fqid__startswith=likes_url).delete()
+            _pull_remote_comment_likes(comment_id, node, likes_url)
+        else:
+            _pull_remote_comment_likes(comment_id, node, comment_id)
 
 
-def _pull_remote_comment_likes(comment_fqid, node, likes_source=None):
+def _pull_remote_comment_likes(comment_fqid, node, likes_source):
     if not comment_fqid:
         return
 
-    likes_url_base = likes_source or comment_fqid
-    likes_url = f"{likes_url_base.rstrip('/')}/likes"
+    likes_url = likes_source
+    if not likes_url.endswith("/likes"):
+        likes_url = f"{likes_url.rstrip('/')}/likes"
     like_node = get_remote_node_for_url(likes_url) or node
     try:
         response = requests.get(
