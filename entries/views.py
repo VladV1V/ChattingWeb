@@ -216,7 +216,7 @@ def entry_delete(request, author_id, entry_id):
         entry.visibility = DELETED
         entry.save()
 
-        push_entry_to_followers(entry)
+        notify_all_nodes_of_deletion(entry)
 
         return HttpResponseRedirect("/")
 
@@ -338,7 +338,8 @@ def notify_all_nodes_of_deletion(entry):
     payload = build_entry_object(entry)
     
     for node in remote_nodes:
-        inbox_url = f"{node.api_root.rstrip('/')}/authors/{entry.author.id}/inbox"
+        author_path = entry.author.url.split('/authors/')[-1]
+        inbox_url = f"{node.api_root.rstrip('/')}/authors/{author_path}/inbox"
         print(f"Sending deletion to {node.api_root}")
         if send_to_remote_inbox(inbox_url, payload):
             print(f"Deletion sent to {node.api_root}")
