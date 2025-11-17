@@ -239,14 +239,34 @@ def add_comment(*, request, me_author, entry_fqid, text: str):
 
 
 def _notify_like(like):
-    inbox_url = _inbox_for_object(like.object)
-    if not inbox_url:
+    payload = build_like_object(like)
+
+    inbox_urls = []
+    primary_inbox = _inbox_for_object(like.object)
+    if primary_inbox:
+        inbox_urls.append(primary_inbox)
+
+    comment_author_inbox = _remote_comment_author_inbox(like.object)
+    if comment_author_inbox:
+        inbox_urls.append(comment_author_inbox)
+
+    if not inbox_urls:
         print(f"[NOTIFY_LIKE] No inbox URL for object: {like.object}")
         return
-    payload = build_like_object(like)
-    print(f"[NOTIFY_LIKE] Sending to {inbox_url}")
-    result = send_to_remote_inbox(inbox_url, payload)
-    print(f"[NOTIFY_LIKE] Result: {result}")
+
+    sent_any = False
+    seen = set()
+    for inbox_url in inbox_urls:
+        if not inbox_url or inbox_url in seen:
+            continue
+        seen.add(inbox_url)
+        print(f"[NOTIFY_LIKE] Sending to {inbox_url}")
+        result = send_to_remote_inbox(inbox_url, payload)
+        sent_any = sent_any or result
+        print(f"[NOTIFY_LIKE] Result: {result}")
+
+    if not sent_any:
+        print(f"[NOTIFY_LIKE] Failed to notify any inbox for object: {like.object}")
 
 
 def _notify_comment(comment):
@@ -294,6 +314,19 @@ def _inbox_for_object(object_fqid):
     author_fragment = parts[1].split("/")[0]
     base = parts[0]
     return f"{base}/authors/{author_fragment}/inbox"
+
+
+def _remote_comment_author_inbox(comment_fqid):
+    if not comment_fqid:
+        return None
+    comment = (
+        Comment.objects.select_related("author")
+        .filter(id=comment_fqid)
+        .first()
+    )
+    if not comment or not comment.author or not _is_remote_author(comment.author):
+        return None
+    return _inbox_for_author(comment.author)
 
 
 def sync_remote_author_entries(author):
