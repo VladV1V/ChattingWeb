@@ -7,7 +7,6 @@ from django.shortcuts import get_object_or_404, render
 from django.urls import reverse
 from django.db.models import Count
 from django.utils import timezone
-import requests
 from authors.models import Author
 from authors.utils import build_entry_object, send_to_remote_inbox, get_author_api_root, get_author_serial
 from entries.constants import PUBLIC, DELETED, DEFAULT_CONTENT_TYPE, UNLISTED, FRIENDS
@@ -91,25 +90,10 @@ def entry_detail(request, author_id, entry_id):
     )
 
     remote = svc._is_remote_author(entry.author)
-    if remote:
-        api_root = get_author_api_root(entry.author)
-        if api_root:
-            author_serial = get_author_serial(entry.author)
-            entry_serial = entry.id
 
-            likes_url = f"{api_root}/authors/{author_serial}/entries/{entry_serial}/likes"
-            likes_response = requests.get(likes_url, timeout=5)
-            likes_data = likes_response.json().get('likes', [])
-            likes_qs = likes_data
-            
-            comments_url = f"{api_root}/authors/{author_serial}/entries/{entry_serial}/comments" 
-            comments_response = requests.get(comments_url, timeout=5)
-            comments_data = comments_response.json().get('comments', [])
-            comments_qs = comments_data
-    else:
-        # data
-        likes_qs = Like.objects.filter(object__in=entry_aliases).order_by("published")
-        comments_qs = Comment.objects.filter(entry__in=entry_aliases).order_by("published")
+    # data
+    likes_qs = Like.objects.filter(object__in=entry_aliases).order_by("published")
+    comments_qs = Comment.objects.filter(entry__in=entry_aliases).order_by("published")
 
     # permissions
     user_can_like = svc.can_like_entry(request.user, entry)
@@ -130,10 +114,7 @@ def entry_detail(request, author_id, entry_id):
     # --- comment like counts + per-comment "already liked" ---
     comment_like_counts = {}
     comments_already_liked = set()
-    if isinstance(comments_qs, list):
-        comment_ids = [comment['id'] for comment in comments_qs]
-    else:
-        comment_ids = list(comments_qs.values_list("id", flat=True))
+    comment_ids = list(comments_qs.values_list("id", flat=True))
 
     if comment_ids:
         # counts
