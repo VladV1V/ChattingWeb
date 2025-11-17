@@ -7,6 +7,9 @@ from django.utils import timezone
 from django.utils.dateparse import parse_datetime
 
 
+# This code was revised using ChatGPT5, "How do I ensure my remote nodes are communicating properly",Accessed 2-11-2025
+
+
 def _normalize_api_root(host: str) -> str:
     if not host:
         return ""
@@ -64,21 +67,16 @@ def get_remote_node_for_url(url):
         node_url = node.url.rstrip('/')
         check_url = url.rstrip('/')
         if check_url.startswith(node_url):
-            print(f"[GET_REMOTE_NODE] Matched {node.display_name} ({node_url}) for {url}")
             return node
     
-    print(f"[GET_REMOTE_NODE] No node found for {url}")
     return None
 
 
 def send_to_remote_inbox(inbox_url, payload):
     remote_node = get_remote_node_for_url(inbox_url)
     if not remote_node:
-        print(f"[SEND_REMOTE] No remote node configured for {inbox_url}")
         return False
 
-    print(f"[SEND_REMOTE] Using node: {remote_node.display_name} (user: {remote_node.username})")
-    print(f"[SEND_REMOTE] Payload type: {payload.get('type')}")
     
     try:
         response = requests.post(
@@ -88,15 +86,10 @@ def send_to_remote_inbox(inbox_url, payload):
             headers={"Content-Type": "application/json", "Accept": "application/json"},
             timeout=10,
         )
-        print(f"[SEND_REMOTE] Response status: {response.status_code}")
         if response.status_code not in (200, 201, 202):
-            print(f"[SEND_REMOTE] ERROR: Remote inbox {inbox_url} responded with {response.status_code}")
-            print(f"[SEND_REMOTE] Response: {response.text[:500]}")
             return False
-        print(f"[SEND_REMOTE] SUCCESS: Notification sent")
         return True
     except requests.RequestException as exc:
-        print(f"[SEND_REMOTE] EXCEPTION: Error sending to remote inbox {inbox_url}: {exc}")
         return False
 
 
