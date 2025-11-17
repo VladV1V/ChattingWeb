@@ -279,6 +279,9 @@ def _notify_like(like):
     if comment_author_inbox:
         inbox_urls.append(comment_author_inbox)
 
+    follower_inboxes = _remote_follower_inboxes(like.object)
+    inbox_urls.extend(follower_inboxes)
+
     if not inbox_urls:
         return
 
@@ -349,6 +352,40 @@ def _remote_comment_author_inbox(comment_fqid):
     if not comment or not comment.author or not _is_remote_author(comment.author):
         return None
     return _inbox_for_author(comment.author)
+
+
+def _entry_author_for_object(object_fqid):
+    if not object_fqid:
+        return None
+    entry = Entry.objects.filter(fqid=object_fqid).select_related("author").first()
+    if entry:
+        return entry.author
+    if "/comments/" in object_fqid:
+        comment = Comment.objects.filter(id=object_fqid).first()
+        if comment and comment.entry:
+            entry = Entry.objects.filter(fqid=comment.entry).select_related("author").first()
+            if entry:
+                return entry.author
+    return None
+
+
+def _remote_follower_inboxes(object_fqid):
+    author = _entry_author_for_object(object_fqid)
+    if not author or _is_remote_author(author):
+        return []
+    qs = (
+        Follow.objects.filter(to_author=author, status="approved")
+        .select_related("from_author")
+    )
+    inboxes = []
+    for relation in qs:
+        follower = relation.from_author
+        if not follower or not _is_remote_author(follower):
+            continue
+        inbox = _inbox_for_author(follower)
+        if inbox:
+            inboxes.append(inbox)
+    return inboxes
 
 
 def sync_remote_author_entries(author):
