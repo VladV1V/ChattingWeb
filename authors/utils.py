@@ -3,6 +3,8 @@ from requests.auth import HTTPBasicAuth
 from authors.models import RemoteNode
 from urllib.parse import urlparse, urljoin
 from entries.models import Entry
+from authors.utils import get_author_api_root, get_author_serial
+
 
 def _normalize_api_root(host: str) -> str:
     if not host:
@@ -240,7 +242,10 @@ def build_author_payload(author):
 
 
 def fetch_remote_posts(author):
-    url = author.url.rstrip("/") + "/posts/"
+
+    api_root = get_author_api_root(author)
+    author_serial = get_author_serial(author)
+    url = f"{api_root}/authors/{author_serial}/posts/"
 
     try:
         r = requests.get(url, headers={"Accept": "application/json"}, timeout=5)
