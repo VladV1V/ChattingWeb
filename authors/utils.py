@@ -232,6 +232,7 @@ def build_author_payload(author):
     }
 
 def fetch_remote_posts(author):
+    from social import services as social_services
 
     api_root = get_author_api_root(author)
     author_serial = get_author_serial(author)
@@ -291,6 +292,13 @@ def fetch_remote_posts(author):
                 published_at=published_value,
                 updated_at=updated_value,
             )
+
+            if remote_node:
+                try:
+                    social_services._pull_remote_likes(entry, remote_node)
+                    social_services._pull_remote_comments(entry, remote_node)
+                except Exception:
+                    pass
 
     except Exception:
         pass
