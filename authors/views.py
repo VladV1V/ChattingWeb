@@ -144,8 +144,6 @@ def fetch_remote_author(request):
         return redirect('authors:find_remote_author_page')
 
     try:
-        print(f"Fetching from: {remote_url}")
-
         response = requests.get(
             remote_url,
             auth=HTTPBasicAuth(remote_node.username, remote_node.password),
@@ -153,35 +151,24 @@ def fetch_remote_author(request):
             timeout=10
         )
 
-        print(f"Response status: {response.status_code}")
-        print(f"Response text: {response.text[:500]}")  # Print first 500 chars for debug
-
         if response.status_code == 200:
             try:
                 author_data = response.json()
-                print(f"Parsed author data: {author_data}")
             except ValueError as e:
-                print(f"JSON parse error: {e}")
                 messages.error(request, 'Remote node returned invalid JSON.')
                 return redirect('authors:find_remote_author_page')
 
-            # Extract UUID from URL
             author_uuid = remote_url.rstrip('/').split('/')[-1]
-            print(f"Extracted UUID: {author_uuid}")
 
-            # Validate UUID
             try:
                 uuid.UUID(author_uuid)
             except ValueError:
-                print(f"Invalid UUID: {author_uuid}")
                 messages.error(request, 'Invalid author UUID in URL')
                 return redirect('authors:find_remote_author_page')
 
             try:
-                # Try to update existing author first
                 try:
                     author = Author.objects.get(id=author_uuid)
-                    print(f"Found existing author: {author.id}")
                     # Update fields
                     author.display_name = author_data.get('displayName', 'Unknown')
                     author.host = author_data.get('host', '')
@@ -191,9 +178,7 @@ def fetch_remote_author(request):
                     author.bio = author_data.get('bio', '')
                     author.save()
                     created = False
-                    print("Updated existing author")
                 except Author.DoesNotExist:
-                    print("Creating new author")
                     # Create new author
                     author = Author.objects.create(
                         id=author_uuid,
@@ -203,34 +188,28 @@ def fetch_remote_author(request):
                         github=author_data.get('github', ''),
                         profile_image=author_data.get('profileImage', ''),
                         bio=author_data.get('bio', ''),
-                        user=None,  # Remote authors don't have users
+                        user=None,
                     )
                     created = True
-                    print(f"Created author: {author.id}")
 
                 action = "Added" if created else "Updated"
                 messages.success(request, f'{action} remote author: {author.display_name}')
-                print(f"Redirecting to profile: {author.id}")
                 return redirect('authors:author_profile', author_id=author.id)
 
             except Exception as e:
-                print(f"Error saving author: {e}")
                 import traceback
                 traceback.print_exc()
                 messages.error(request, f'Error saving author: {str(e)}')
                 return redirect('authors:find_remote_author_page')
 
         else:
-            print(f"Non-200 status: {response.status_code}")
             messages.error(request, f'Could not fetch author. Status: {response.status_code}')
             return redirect('authors:find_remote_author_page')
 
     except requests.exceptions.RequestException as e:
-        print(f"Request error: {e}")
         messages.error(request, f'Network error: {str(e)}')
         return redirect('authors:find_remote_author_page')
     except Exception as e:
-        print(f"Unexpected error: {e}")
         import traceback
         traceback.print_exc()
         messages.error(request, f'Error: {str(e)}')
