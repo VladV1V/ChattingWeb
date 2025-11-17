@@ -3,7 +3,6 @@ from django.conf import settings
 from django.contrib.auth.models import User
 from django.db import models
 
-
 def _local_api_host():
     root = getattr(settings, "LOCAL_API_ROOT", "")
     root = (root or "").strip()
@@ -11,11 +10,10 @@ def _local_api_host():
         return ""
     return root.rstrip("/") + "/"
 
-
 class Author(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
-    user = models.OneToOneField(User, on_delete=models.CASCADE, null=True, blank=True)  # ADD null=True, blank=True
-    host = models.URLField(default="http://localhost:8001/")
+    user = models.OneToOneField(User, on_delete=models.CASCADE, null=True, blank=True)
+    host = models.URLField(default="")
     url = models.URLField(unique=True, blank=True)
     display_name = models.CharField(max_length=100)
     github = models.URLField(blank=True, null=True)
