@@ -279,9 +279,6 @@ def _notify_like(like):
     if comment_author_inbox:
         inbox_urls.append(comment_author_inbox)
 
-    follower_inboxes = _remote_follower_inboxes(like.object)
-    inbox_urls.extend(follower_inboxes)
-
     if not inbox_urls:
         return
 
