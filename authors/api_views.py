@@ -63,6 +63,7 @@ def inbox_view(request, author_id):
     object_type = (payload.get("type") or "").lower()
     handlers = {
         "entry": _handle_inbox_entry,
+        "post": _handle_inbox_entry, 
         "comment": _handle_inbox_comment,
         "like": _handle_inbox_like,
         "follow": _handle_inbox_follow,
