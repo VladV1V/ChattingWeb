@@ -1,8 +1,7 @@
 import requests
 from requests.auth import HTTPBasicAuth
 from authors.models import RemoteNode
-from urllib.parse import urlparse
-
+from urllib.parse import urlparse, urljoin
 
 def _normalize_api_root(host: str) -> str:
     if not host:
@@ -102,14 +101,45 @@ def build_entry_object(entry):
     api_root = get_author_api_root(entry.author)
     frontend_root = get_frontend_root(api_root)
 
-    author_url = entry.author.url or (f"{api_root}/authors/{entry.author.id}" if api_root else str(entry.author.id))
-    entry_id = entry.fqid or (f"{api_root}/authors/{entry.author.id}/entries/{entry.id}" if api_root else str(entry.id))
+    author_url = entry.author.url or (
+        f"{api_root}/authors/{entry.author.id}" if api_root else str(entry.author.id)
+    )
+    entry_id = entry.fqid or (
+        f"{api_root}/authors/{entry.author.id}/entries/{entry.id}"
+        if api_root
+        else str(entry.id)
+    )
 
     web_url = entry.get_absolute_url()
     if not web_url.startswith("http") and frontend_root:
         web_url = f"{frontend_root}{web_url}"
 
-    return {
+    # ---- image handling ----
+    image_obj = None
+    if entry.image:
+        image_path = entry.image.url  # usually something like /media/images/...
+        image_url = None
+
+        # If it's already absolute, just use it
+        if str(image_path).startswith("http"):
+            image_url = image_path
+        else:
+            # Prefer api_root as the backend/media host; fallback to frontend_root
+            base = api_root or frontend_root
+            if base:
+                image_url = urljoin(base.rstrip("/") + "/", str(image_path).lstrip("/"))
+            else:
+                # last resort: send as-is (may be broken on remote nodes)
+                image_url = image_path
+
+        if image_url:
+            image_obj = {
+                "type": "Image",
+                "url": image_url,
+            }
+    # ------------------------
+
+    payload = {
         "type": "entry",
         "id": entry_id,
         "url": entry_id,
@@ -145,6 +175,12 @@ def build_entry_object(entry):
             "web": f"{web_url}#likes",
         },
     }
+
+    if image_obj:
+        payload["image"] = image_obj
+
+    return payload
+
 
 
 def build_like_object(like):
