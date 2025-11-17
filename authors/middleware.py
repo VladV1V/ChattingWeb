@@ -14,6 +14,7 @@ class ApprovalRequiredMiddleware:
             '/accounts/logout/',
             '/accounts/password_reset',
             '/static/',
+            '/media/',
         )
         if any(request.path.startswith(p) for p in allowed_prefixes):
             return self.get_response(request)

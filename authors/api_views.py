@@ -10,6 +10,16 @@ from authors.models import RemoteNode, Author
 from entries.models import Entry
 from social.models import Comment, Like, Follow
 from authors.utils import build_author_payload
+def _absolute_url(request, url_value):
+    if not url_value:
+        return url_value
+    url_str = str(url_value)
+    if url_str.startswith("http://") or url_str.startswith("https://"):
+        return url_str
+    try:
+        return request.build_absolute_uri(url_str)
+    except Exception:
+        return url_str
 
 
 def authenticate_remote_node(request):
@@ -44,7 +54,7 @@ def author_api_detail(request, author_id):
         "host": author.host,
         "url": author.url,
         "github": author.github or "",
-        "profileImage": author.profile_image or "",
+        "profileImage": _absolute_url(request, author.profile_image) or "",
         "bio": author.bio or "",
     }
 
@@ -217,6 +227,8 @@ def _handle_inbox_like(target_author, data):
 
     published_dt = parse_datetime(data.get("published")) if data.get("published") else timezone.now()
 
+    Like.objects.filter(author=remote_author, object=object_fqid).exclude(id=data["id"]).delete()
+
     Like.objects.update_or_create(
         id=data["id"],
         defaults={
@@ -264,6 +276,13 @@ def author_posts_api(request, author_id):
 
     items = []
     for entry in posts:
+        image_href = entry.image_href
+        image_payload = None
+        if image_href:
+            image_url = _absolute_url(request, image_href)
+            if image_url:
+                image_payload = {"type": "Image", "url": image_url}
+
         items.append({
             "type": "post",
             "id": entry.fqid,
@@ -279,16 +298,13 @@ def author_posts_api(request, author_id):
                 "host": author.host,
                 "url": author.url,
                 "github": author.github or "",
-                "profileImage": author.profile_image or "",
+                "profileImage": _absolute_url(request, author.profile_image) or "",
             },
             "source": entry.source,
             "origin": entry.origin,
             "summary": entry.summary,
             "description": entry.description,
-            "image": (
-                {"type": "Image", "url": entry.image_href}
-                if entry.image_href else None
-            ),
+            "image": image_payload,
         })
 
     return JsonResponse({

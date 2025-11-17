@@ -24,12 +24,13 @@
 
             {% if user.is_authenticated and user.author.id != author.id %}
                 <form method="post" action="{% url 'social:follow_toggle' author.id %}">
-                    {% csrf_token %}
-                    <input type="hidden" name="next" value="{{ request.get_full_path }}">
-                    <button type="submit">
-                        {% if is_following %}Unfollow{% else %}Follow{% endif %}
-                    </button>
-                </form>
+                {% csrf_token %}
+                <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                <button type="submit" class="profile-follow-btn">
+                    {% if is_following %}Unfollow{% else %}Follow{% endif %}
+                </button>
+</form>
+
             {% endif %}
         </div>
     </div>
@@ -55,17 +56,19 @@
 </div>
 
 {% for post in posts %}
+<a href="{% url 'entries:detail' author_id=author.id entry_id=post.id %}"
+   class="post-link"
+   style="text-decoration: none; color: inherit;">
     <div class="post">
-        <h3>
-            <a href="{% url 'entries:detail' author_id=author.id entry_id=post.id %}">
-                {{ post.title|default:"Untitled" }}
-            </a>
-        </h3>
+        <h3>{{ post.title|default:"Untitled" }}</h3>
         <p>{{ post.content|truncatewords:30 }}</p>
         <small>Published: {{ post.published_at|date:"M d, Y" }}</small>
     </div>
+</a>
 {% empty %}
     <p>No visible posts.</p>
 {% endfor %}
+
+
 
 {% endblock %}

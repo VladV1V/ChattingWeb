@@ -106,3 +106,87 @@ footer {
   font-size: 0.9rem;
 }
 
+.pagination {
+  margin-top: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.pagination-left,
+.pagination-right {
+  flex: 1;
+  display: flex;
+  gap: 10px;
+}
+
+.pagination-left {
+  justify-content: flex-start;
+}
+
+.pagination-right {
+  justify-content: flex-end;
+}
+
+.page-info {
+  flex: 0 0 auto;
+  padding: 6px 12px;
+  background-color: #f4f6f8;
+  border-radius: 20px;
+  color: #7f8c8d;
+  font-weight: 500;
+  text-align: center;
+}
+
+.page-info .page-number {
+  color: #3498db;
+  font-weight: 600;
+}
+
+.page-btn {
+  display: inline-block;
+  padding: 12px;             
+  background-color: #3498db;
+  color: white;
+  border: none;
+  border-radius: 8px;
+  font-size: 1rem;
+  font-weight: 600;
+  cursor: pointer;
+  text-decoration: none;
+  line-height: 1.2;
+  transition: background-color 0.2s ease, box-shadow 0.2s ease;
+  box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+}
+
+.page-btn:hover {
+  background-color: #2980b9;
+  text-decoration: none;
+  box-shadow: 0 2px 6px rgba(0,0,0,0.12);
+}
+
+.container ul {
+  list-style: none;
+  margin-top: 16px;
+  padding-left: 0;
+}
+
+.container ul li {
+  padding: 6px 0;
+  border-bottom: 1px solid #eee;
+}
+
+.container ul li:last-child {
+  border-bottom: none;
+}
+
+.container ul li a {
+  text-decoration: none;
+  color: #3498db;
+  font-weight: 600;
+}
+
+.container ul li a:hover {
+  text-decoration: underline;
+}

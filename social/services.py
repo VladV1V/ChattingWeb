@@ -1,8 +1,11 @@
 from uuid import uuid4
+from urllib.parse import urlparse
+
 import requests
 from django.conf import settings
 from django.db import transaction
 from django.utils import timezone
+from django.utils.dateparse import parse_datetime
 from django.shortcuts import get_object_or_404
 from requests.auth import HTTPBasicAuth
 from authors.api_views import _get_or_create_remote_author
@@ -23,9 +26,34 @@ from .models import Follow, Like, Comment
 
 # Helpers
 
+
+
+
+
 def _origin(request) -> str:
     # absolute site root, no trailing slash
     return request.build_absolute_uri('/').rstrip('/')
+
+
+def _netloc(url: str) -> str:
+    if not url:
+        return ""
+    parsed = urlparse(url)
+    if not parsed.netloc:
+        return ""
+    return parsed.netloc.lower()
+
+
+def _url_is_local(url: str) -> bool:
+    target = _netloc(url)
+    if not target:
+        return False
+    candidates = [
+        _netloc(getattr(settings, "LOCAL_API_ROOT", "")),
+        _netloc(getattr(settings, "BASE_URL", "")),
+    ]
+    return any(candidate and candidate == target for candidate in candidates)
+
 
 def _fq(*, origin: str, path: str) -> str:
     # join origin with path like "likes/<uuid>"
@@ -52,15 +80,15 @@ def get_entry(author_serial, entry_serial):
 def can_view_entry_on_profile(user, entry):
     if getattr(entry, "is_deleted", False) or entry.visibility == "DELETED":
         return user.is_authenticated and (user.is_staff or user == entry.author.user)
-    if entry.visibility in ("PUBLIC"):
+    if entry.visibility == "PUBLIC":
         return True
     if entry.visibility == "UNLISTED":
         if not user.is_authenticated:
             return False
         me = getattr(user, "author", None)
         if me is None:
-            return getattr(user, "is_staff", False) or user == entry.author.user
-        return getattr(user, "is_staff", False) or user == entry.author.user or is_following(me, entry.author)
+            return user == entry.author.user
+        return (user == entry.author.user) or is_following(me, entry.author)
     #This code was revised using ChatGPT5, "how do I ensure the entry is visible to mutual followers and the author only?",Accessed 2-11-2025
     #The entry is visible to only the author or mutual followers:
     if entry.visibility == "FRIENDS":
@@ -69,8 +97,8 @@ def can_view_entry_on_profile(user, entry):
         #404 error is avoided if the viewer has no 'author' attribute 
         me = getattr(user, "author", None)
         if me is None:
-            return getattr(user, "is_staff", False) or user == entry.author.user
-        return getattr(user, "is_staff", False) or user == entry.author.user or is_friend(entry.author, me)
+            return user == entry.author.user
+        return user == entry.author.user or is_friend(entry.author, me)
     return False
 
 def can_view_entry(user, entry):
@@ -237,26 +265,41 @@ def add_comment(*, request, me_author, entry_fqid, text: str):
     return True
 
 
-def _notify_like(like):
-    inbox_url = _inbox_for_object(like.object)
-    if not inbox_url:
-        print(f"[NOTIFY_LIKE] No inbox URL for object: {like.object}")
-        return
-    payload = build_like_object(like)
-    print(f"[NOTIFY_LIKE] Sending to {inbox_url}")
-    result = send_to_remote_inbox(inbox_url, payload)
-    print(f"[NOTIFY_LIKE] Result: {result}")
+# This code was revised using ChatGPT5, "How do I ensure my comment is notifying about new like?",Accessed 2-11-2025
 
+def _notify_like(like):
+    payload = build_like_object(like)
+
+    inbox_urls = []
+    primary_inbox = _inbox_for_object(like.object)
+    if primary_inbox:
+        inbox_urls.append(primary_inbox)
+
+    comment_author_inbox = _remote_comment_author_inbox(like.object)
+    if comment_author_inbox:
+        inbox_urls.append(comment_author_inbox)
+
+    if not inbox_urls:
+        return
+
+    sent_any = False
+    seen = set()
+    for inbox_url in inbox_urls:
+        if not inbox_url or inbox_url in seen:
+            continue
+        seen.add(inbox_url)
+        result = send_to_remote_inbox(inbox_url, payload)
+        sent_any = sent_any or result
+
+
+# This code was revised using ChatGPT5, "How do I ensure my comment is notifying about new comment?",Accessed 2-11-2025
 
 def _notify_comment(comment):
     inbox_url = _inbox_for_object(comment.entry)
     if not inbox_url:
-        print(f"[NOTIFY_COMMENT] No inbox URL for entry: {comment.entry}")
         return
     payload = build_comment_object(comment)
-    print(f"[NOTIFY_COMMENT] Sending to {inbox_url}")
     result = send_to_remote_inbox(inbox_url, payload)
-    print(f"[NOTIFY_COMMENT] Result: {result}")
 
 
 def _is_remote_author(author):
@@ -295,25 +338,36 @@ def _inbox_for_object(object_fqid):
     return f"{base}/authors/{author_fragment}/inbox"
 
 
+def _remote_comment_author_inbox(comment_fqid):
+    if not comment_fqid:
+        return None
+    comment = (
+        Comment.objects.select_related("author")
+        .filter(id=comment_fqid)
+        .first()
+    )
+    if not comment or not comment.author or not _is_remote_author(comment.author):
+        return None
+    return _inbox_for_author(comment.author)
+
+
 def sync_remote_author_entries(author):
     if not author or not _is_remote_author(author):
         return
     _pull_remote_entries(author)
 
 
+# This code was revised using ChatGPT5, "How do I ensure my entries are being pulled remotely?",Accessed 2-11-2025
+
 def _pull_remote_entries(author):
     api_root = get_author_api_root(author)
     if not api_root:
-        print("❌ No API root found, cannot pull entries")
         return
     node = get_remote_node_for_url(api_root)
-    print(f"🔍 Remote node: {node}")
     if not node:
-        print("❌ No remote node found for this API root")
         return
     serial = get_author_serial(author)
     url = f"{api_root}/authors/{serial}/entries"
-    print(f"🔍 Fetching entries from: {url}")
     try:
         response = requests.get(
             url,
@@ -374,6 +428,43 @@ def _extract_items(data):
     return []
 
 
+def _remove_duplicate_likes(author, object_fqid, keep_like_id):
+    if not author or not object_fqid:
+        return
+    qs = Like.objects.filter(author=author, object=object_fqid)
+    if keep_like_id:
+        qs = qs.exclude(id=keep_like_id)
+    if qs.exists():
+        qs.delete()
+
+
+def _save_remote_like(like_data, object_fqid):
+    if not object_fqid or not isinstance(like_data, dict):
+        return
+    author_data = like_data.get("author") or like_data.get("actor")
+    if not author_data:
+        return
+    try:
+        remote_author = _get_or_create_remote_author(author_data)
+    except Exception:
+        return
+    like_id = like_data.get("id") or like_data.get("url")
+    if not like_id:
+        return
+    published_str = like_data.get("published") or like_data.get("updated")
+    published_dt = parse_datetime(published_str) if published_str else timezone.now()
+    _remove_duplicate_likes(remote_author, object_fqid, like_id)
+    Like.objects.update_or_create(
+        id=like_id,
+        defaults={
+            "author": remote_author,
+            "author_fqid": author_data.get("id", author_data.get("url", "")),
+            "published": published_dt,
+            "object": object_fqid,
+        },
+    )
+
+
 def _pull_remote_likes(entry, node):
     if not entry.fqid:
         return
@@ -402,32 +493,7 @@ def _pull_remote_likes(entry, node):
         if not isinstance(like_data, dict):
             continue
         
-        author_data = like_data.get("author")
-        if not author_data:
-            continue
-        
-        try:
-            remote_author = _get_or_create_remote_author(author_data)
-        except Exception:
-            continue
-        
-        like_id = like_data.get("id")
-        if not like_id:
-            continue
-        
-        from django.utils.dateparse import parse_datetime
-        published_str = like_data.get("published")
-        published_dt = parse_datetime(published_str) if published_str else timezone.now()
-        
-        Like.objects.update_or_create(
-            id=like_id,
-            defaults={
-                "author": remote_author,
-                "author_fqid": author_data.get("id", author_data.get("url", "")),
-                "published": published_dt,
-                "object": entry.fqid,
-            },
-        )
+        _save_remote_like(like_data, entry.fqid)
 
 
 def _pull_remote_comments(entry, node):
@@ -459,7 +525,7 @@ def _pull_remote_comments(entry, node):
         if not isinstance(comment_data, dict):
             continue
         
-        author_data = comment_data.get("author")
+        author_data = comment_data.get("author") or comment_data.get("actor")
         if not author_data:
             continue
         
@@ -488,18 +554,52 @@ def _pull_remote_comments(entry, node):
             },
         )
 
-        _pull_remote_comment_likes(comment_id, node)
+        likes_url = None
+        likes_field = comment_data.get("likes") or comment_data.get("like")
+        if isinstance(likes_field, str):
+            likes_url = likes_field
+        elif isinstance(likes_field, dict):
+            likes_url = likes_field.get("id") or likes_field.get("url")
+        elif isinstance(likes_field, list):
+            for like_data in likes_field:
+                _save_remote_like(like_data, comment_id)
+
+        if likes_url:
+            comment_like_alias, _ = entry_fqid_aliases(entry)
+            Like.objects.filter(object=comment_id, author_fqid__startswith=likes_url).delete()
+            _pull_remote_comment_likes(comment_id, node, likes_url)
+        else:
+            _pull_remote_comment_likes(comment_id, node, comment_id)
 
 
-def _pull_remote_comment_likes(comment_fqid, node):
+# This code was revised using ChatGPT5, "How do I ensure my comment likes is notifying properly?",Accessed 2-11-2025
+
+def _pull_remote_comment_likes(comment_fqid, node, likes_source):
     if not comment_fqid:
         return
 
-    likes_url = f"{comment_fqid}/likes"
+    likes_url = likes_source or ""
+    if not likes_url.endswith("/likes"):
+        likes_url = f"{likes_url.rstrip('/')}/likes"
+
+    if not likes_url.startswith("http"):
+        return
+
+    if _url_is_local(likes_url):
+        return
+
+    like_node = get_remote_node_for_url(likes_url)
+    if not like_node and node:
+        fallback_prefix = (node.url or "").rstrip("/")
+        if fallback_prefix and likes_url.startswith(fallback_prefix):
+            like_node = node
+    if not like_node:
+        return
+
     try:
         response = requests.get(
             likes_url,
-            auth=HTTPBasicAuth(node.username, node.password),
+            auth=HTTPBasicAuth(like_node.username, like_node.password) if like_node else None,
             headers={"Accept": "application/json"},
             timeout=10,
         )
@@ -519,30 +619,4 @@ def _pull_remote_comment_likes(comment_fqid, node):
         if not isinstance(like_data, dict):
             continue
 
-        author_data = like_data.get("author")
-        if not author_data:
-            continue
-
-        try:
-            remote_author = _get_or_create_remote_author(author_data)
-        except Exception:
-            continue
-
-        like_id = like_data.get("id")
-        if not like_id:
-            continue
-
-        from django.utils.dateparse import parse_datetime
-
-        published_str = like_data.get("published")
-        published_dt = parse_datetime(published_str) if published_str else timezone.now()
-
-        Like.objects.update_or_create(
-            id=like_id,
-            defaults={
-                "author": remote_author,
-                "author_fqid": author_data.get("id", author_data.get("url", "")),
-                "published": published_dt,
-                "object": comment_fqid,
-            },
-        )
+        _save_remote_like(like_data, comment_fqid)
