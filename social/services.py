@@ -275,7 +275,6 @@ def _notify_like(like):
         inbox_urls.append(comment_author_inbox)
 
     if not inbox_urls:
-        print(f"[NOTIFY_LIKE] No inbox URL for object: {like.object}")
         return
 
     sent_any = False
@@ -284,29 +283,20 @@ def _notify_like(like):
         if not inbox_url or inbox_url in seen:
             continue
         seen.add(inbox_url)
-        print(f"[NOTIFY_LIKE] Sending to {inbox_url}")
         result = send_to_remote_inbox(inbox_url, payload)
         sent_any = sent_any or result
-        print(f"[NOTIFY_LIKE] Result: {result}")
+    
 
-<<<<<<< HEAD
     _fan_out_like_to_followers(like, payload)
 
-=======
-    if not sent_any:
-        print(f"[NOTIFY_LIKE] Failed to notify any inbox for object: {like.object}")
->>>>>>> parent of f3ea98f (implemented citations as well as adjusted tests for entries and social)
 
 
 def _notify_comment(comment):
     inbox_url = _inbox_for_object(comment.entry)
     if not inbox_url:
-        print(f"[NOTIFY_COMMENT] No inbox URL for entry: {comment.entry}")
         return
     payload = build_comment_object(comment)
-    print(f"[NOTIFY_COMMENT] Sending to {inbox_url}")
     result = send_to_remote_inbox(inbox_url, payload)
-    print(f"[NOTIFY_COMMENT] Result: {result}")
 
 
 def _is_remote_author(author):
@@ -434,16 +424,12 @@ def sync_remote_author_entries(author):
 def _pull_remote_entries(author):
     api_root = get_author_api_root(author)
     if not api_root:
-        print("❌ No API root found, cannot pull entries")
         return
     node = get_remote_node_for_url(api_root)
-    print(f"🔍 Remote node: {node}")
     if not node:
-        print("❌ No remote node found for this API root")
         return
     serial = get_author_serial(author)
     url = f"{api_root}/authors/{serial}/entries"
-    print(f"🔍 Fetching entries from: {url}")
     try:
         response = requests.get(
             url,
@@ -660,7 +646,6 @@ def _pull_remote_comment_likes(comment_fqid, node, likes_source):
         return
 
     if _url_is_local(likes_url):
-        print(f"[COMMENT_LIKES] Skipping local likes endpoint: {likes_url}")
         return
 
     like_node = get_remote_node_for_url(likes_url)
@@ -669,7 +654,6 @@ def _pull_remote_comment_likes(comment_fqid, node, likes_source):
         if fallback_prefix and likes_url.startswith(fallback_prefix):
             like_node = node
     if not like_node:
-        print(f"[COMMENT_LIKES] No remote node for likes URL: {likes_url}")
         return
 
     try:
