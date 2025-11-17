@@ -122,16 +122,13 @@ def build_entry_object(entry):
         if str(image_href).startswith("http"):
             resolved_image_url = image_href
         else:
-            base = api_root or frontend_root
+            base = frontend_root or api_root
             if base:
                 resolved_image_url = urljoin(base.rstrip("/") + "/", str(image_href).lstrip("/"))
             else:
                 resolved_image_url = image_href
         if resolved_image_url:
-            image_obj = {
-                "type": "Image",
-                "url": resolved_image_url,
-            }
+            image_obj = {"type": "Image", "url": resolved_image_url}
 
     payload = {
         "type": "entry",
