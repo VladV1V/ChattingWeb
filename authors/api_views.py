@@ -1,5 +1,6 @@
 from django.shortcuts import get_object_or_404
 from django.views.decorators.csrf import csrf_exempt
+from django.views.decorators.http import require_GET
 from django.http import JsonResponse
 from django.utils.dateparse import parse_datetime
 from django.utils import timezone
@@ -8,6 +9,7 @@ import base64
 from authors.models import RemoteNode, Author
 from entries.models import Entry
 from social.models import Comment, Like, Follow
+from authors.utils import build_author_payload
 
 
 def authenticate_remote_node(request):
@@ -124,6 +126,57 @@ def store_entry_payload(data):
     updated_value = updated_dt or published_value or timezone.now()
     Entry.objects.filter(pk=entry.pk).update(published_at=published_value, updated_at=updated_value)
     return entry
+
+
+def _entry_aliases(entry, request):
+    aliases = []
+    canonical = entry.fqid
+    if canonical:
+        aliases.append(canonical)
+    local_url = request.build_absolute_uri(entry.get_absolute_url())
+    if local_url and local_url not in aliases:
+        aliases.append(local_url)
+    return aliases
+
+
+@require_GET
+def author_post_comments(request, author_id, post_id):
+    if not authenticate_remote_node(request):
+        return JsonResponse({"error": "Unauthorized"}, status=401)
+    entry = get_object_or_404(Entry, id=post_id, author_id=author_id)
+    aliases = _entry_aliases(entry, request)
+    comments = Comment.objects.filter(entry__in=aliases).order_by("published")
+    items = []
+    for comment in comments:
+        items.append({
+            "type": "comment",
+            "id": comment.id,
+            "comment": comment.comment,
+            "contentType": comment.content_type,
+            "published": comment.published.isoformat(),
+            "object": comment.entry,
+            "author": build_author_payload(comment.author),
+        })
+    return JsonResponse({"type": "comments", "items": items, "count": len(items)})
+
+
+@require_GET
+def author_post_likes(request, author_id, post_id):
+    if not authenticate_remote_node(request):
+        return JsonResponse({"error": "Unauthorized"}, status=401)
+    entry = get_object_or_404(Entry, id=post_id, author_id=author_id)
+    aliases = _entry_aliases(entry, request)
+    likes = Like.objects.filter(object__in=aliases).order_by("published")
+    items = []
+    for like in likes:
+        items.append({
+            "type": "like",
+            "id": like.id,
+            "object": like.object,
+            "published": like.published.isoformat(),
+            "author": build_author_payload(like.author),
+        })
+    return JsonResponse({"type": "likes", "items": items, "count": len(items)})
 
 
 def _handle_inbox_entry(target_author, data):
