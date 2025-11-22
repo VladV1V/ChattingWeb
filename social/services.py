@@ -385,7 +385,7 @@ def _remote_follower_inboxes(object_fqid):
     if not author:
         return []
     qs = (
-        Follow.objects.filter(to_author=author, status="approved")
+        Follow.objects.filter(to_author=author, status__in=["approved", "pending"])
         .select_related("from_author")
     )
     inboxes = []
@@ -393,10 +393,13 @@ def _remote_follower_inboxes(object_fqid):
         follower = relation.from_author
         if not follower or not _is_remote_author(follower):
             continue
+        if relation.status == "pending" and not is_following(author, follower):
+            continue
         inbox = _inbox_for_author(follower)
         if inbox:
             inboxes.append(inbox)
     return inboxes
+
 
 
 def _fan_out_like_to_followers(like, payload=None):
