@@ -63,7 +63,7 @@ def entry_create(request, author_id):
                 entry.is_deleted = False
             entry.save()
 
-            push_entry_to_followers(entry)
+            push_entries_to_nodes(entry)
 
             return HttpResponseRedirect(entry.get_absolute_url())
     else:
@@ -320,6 +320,28 @@ def push_entry_to_followers(entry):
                     "last_sent_at": timezone.now(),
                 },
             )
+
+def push_entries_to_nodes(entry):
+    remote_nodes = set(
+        Author.objects.filter(user__isnull=True)
+        .exclude(host__isnull=True)
+        .exclude(host="")
+        .exclude(host=entry.author.host)
+        .values_list('host', flat=True)
+        .distinct()
+    )
+    payload = build_entry_object(entry)
+
+    for node_host in remote_nodes:
+        remote_author = Author.objects.filter(
+            user__isnull=True, 
+            host=node_host
+        ).first()
+        
+        if remote_author:
+            inbox_url = _remote_inbox_for(remote_author)
+            if inbox_url:
+                send_to_remote_inbox(inbox_url, payload)
 
 def notify_all_nodes_of_deletion(entry):
     from authors.models import RemoteNode
