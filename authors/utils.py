@@ -238,3 +238,4 @@ def build_author_payload(author):
         "github": author.github or "",
         "profileImage": author.profile_image or "",
     }
+

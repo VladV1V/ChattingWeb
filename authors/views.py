@@ -15,7 +15,6 @@ from social import services as follow_svc
 from social.models import Follow
 from social import services as svc
 from .utils import get_remote_node_for_url
-from authors.utils import get_author_api_root, get_author_serial, fetch_remote_posts
 
 
 class ProfileEditForm(forms.ModelForm):
@@ -42,7 +41,6 @@ def edit_profile(request, author_id):
 
 def profile_view(request, author_id):
     author = get_object_or_404(Author, id=author_id)
-
 
     # Get all entries by this author (including deleted ones)
     all_entries = Entry.objects.filter(author=author, is_deleted=False).order_by('-published_at')
