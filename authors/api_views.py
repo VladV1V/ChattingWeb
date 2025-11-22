@@ -112,6 +112,7 @@ def inbox_view(request, author_id):
         "post": _handle_inbox_entry, 
         "comment": _handle_inbox_comment,
         "like": _handle_inbox_like,
+        "delete": _handle_inbox_delete,
         "follow": _handle_inbox_follow,
         "unlike": _handle_inbox_unlike,
         "unfollow": _handle_inbox_unfollow,
