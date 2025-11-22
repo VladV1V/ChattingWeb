@@ -1,17 +1,25 @@
 from urllib.parse import urlparse
 
 from django.shortcuts import get_object_or_404
-from django.views.decorators.csrf import csrf_exempt
-from django.views.decorators.http import require_GET
-from django.http import JsonResponse
 from django.utils.dateparse import parse_datetime
 from django.utils import timezone
 import json
 import base64
+from rest_framework.decorators import api_view, permission_classes, authentication_classes
+from rest_framework.permissions import AllowAny
+from rest_framework.response import Response
+from rest_framework import status
+from drf_spectacular.utils import extend_schema, OpenApiParameter, OpenApiTypes, OpenApiExample, OpenApiResponse
 from authors.models import RemoteNode, Author
 from entries.models import Entry
 from social.models import Comment, Like, Follow
 from authors.utils import build_author_payload
+from .serializers import (
+    RemoteAuthorSerializer,
+    RemoteCommentCollectionSerializer,
+    RemoteLikeCollectionSerializer,
+    RemotePostCollectionSerializer,
+)
 def _absolute_url(request, url_value):
     if not url_value:
         return url_value
@@ -42,13 +50,19 @@ def authenticate_remote_node(request):
 
 
 # Return author as Json
+@extend_schema(
+    summary="Retrieve author profile",
+    tags=["Authors"],
+    parameters=[OpenApiParameter("author_id", OpenApiTypes.STR, OpenApiParameter.PATH)],
+    responses={200: RemoteAuthorSerializer, 401: OpenApiResponse(description="Unauthorized"), 404: OpenApiResponse(description="Not found")},
+)
+@api_view(["GET"])
+@permission_classes([AllowAny])
+@authentication_classes([])
 def author_api_detail(request, author_id):
-    # Check authentication
     if not authenticate_remote_node(request):
-        return JsonResponse({"error": "Unauthorized"}, status=401)
-
+        return Response({"error": "Unauthorized"}, status=status.HTTP_401_UNAUTHORIZED)
     author = get_object_or_404(Author, id=author_id)
-
     author_data = {
         "type": "author",
         "id": author.url,
@@ -59,21 +73,39 @@ def author_api_detail(request, author_id):
         "profileImage": _absolute_url(request, author.profile_image) or "",
         "bio": author.bio or "",
     }
-
-    return JsonResponse(author_data)
+    return Response(author_data)
 
 # Posts handling from remote
-@csrf_exempt
+@extend_schema(
+    summary="Post activity to inbox",
+    tags=["Inbox"],
+    parameters=[OpenApiParameter("author_id", OpenApiTypes.STR, OpenApiParameter.PATH)],
+    request=OpenApiTypes.OBJECT,
+    examples=[
+        OpenApiExample(
+            "Create post",
+            description="Entry or post activity sent to an author's inbox.",
+            value={"type": "post", "id": "https://remote/api/authors/1/posts/10", "author": {"id": "https://remote/api/authors/1"}, "title": "Hello"},
+        ),
+        OpenApiExample(
+            "Follow",
+            description="Follow activity payload.",
+            value={"type": "follow", "actor": {"id": "https://remote/api/authors/2"}, "object": {"id": "https://local/api/authors/1"}},
+        ),
+    ],
+    responses={202: OpenApiResponse(description="Accepted"), 400: OpenApiResponse(description="Invalid payload"), 401: OpenApiResponse(description="Unauthorized")},
+)
+@api_view(["POST"])
+@permission_classes([AllowAny])
+@authentication_classes([])
 def inbox_view(request, author_id):
-    if request.method != "POST":
-        return JsonResponse({"error": "Only POST allowed"}, status=405)
     if not authenticate_remote_node(request):
-        return JsonResponse({"error": "Unauthorized"}, status=401)
+        return Response({"error": "Unauthorized"}, status=status.HTTP_401_UNAUTHORIZED)
     target_author = get_object_or_404(Author, id=author_id)
     try:
         payload = json.loads(request.body.decode("utf-8"))
     except json.JSONDecodeError:
-        return JsonResponse({"error": "Invalid JSON"}, status=400)
+        return Response({"error": "Invalid JSON"}, status=status.HTTP_400_BAD_REQUEST)
     object_type = (payload.get("type") or "").lower()
     handlers = {
         "entry": _handle_inbox_entry,
@@ -86,12 +118,12 @@ def inbox_view(request, author_id):
     }
     handler = handlers.get(object_type)
     if not handler:
-        return JsonResponse({"error": f"Unsupported type {payload.get('type')}"}, status=400)
+        return Response({"error": f"Unsupported type {payload.get('type')}"}, status=status.HTTP_400_BAD_REQUEST)
     try:
         handler(target_author, payload)
     except Exception as exc:
-        return JsonResponse({"error": str(exc)}, status=400)
-    return JsonResponse({"message": "Accepted"}, status=202)
+        return Response({"error": str(exc)}, status=status.HTTP_400_BAD_REQUEST)
+    return Response({"message": "Accepted"}, status=status.HTTP_202_ACCEPTED)
 
 
 def _handle_inbox_unlike(target_author, data):
@@ -183,10 +215,21 @@ def _entry_aliases(entry, request):
     return aliases
 
 
-@require_GET
+@extend_schema(
+    summary="List comments for a post",
+    tags=["Comments"],
+    parameters=[
+        OpenApiParameter("author_id", OpenApiTypes.STR, OpenApiParameter.PATH),
+        OpenApiParameter("post_id", OpenApiTypes.STR, OpenApiParameter.PATH),
+    ],
+    responses={200: RemoteCommentCollectionSerializer, 401: OpenApiResponse(description="Unauthorized"), 404: OpenApiResponse(description="Not found")},
+)
+@api_view(["GET"])
+@permission_classes([AllowAny])
+@authentication_classes([])
 def author_post_comments(request, author_id, post_id):
     if not authenticate_remote_node(request):
-        return JsonResponse({"error": "Unauthorized"}, status=401)
+        return Response({"error": "Unauthorized"}, status=status.HTTP_401_UNAUTHORIZED)
     entry = get_object_or_404(Entry, id=post_id, author_id=author_id)
     aliases = _entry_aliases(entry, request)
     comments = Comment.objects.filter(entry__in=aliases).order_by("published")
@@ -202,13 +245,24 @@ def author_post_comments(request, author_id, post_id):
             "entry": comment.entry,
             "author": build_author_payload(comment.author),
         })
-    return JsonResponse({"type": "comments", "items": items, "comments": items, "count": len(items)})
+    return Response({"type": "comments", "items": items, "comments": items, "count": len(items)})
 
 
-@require_GET
+@extend_schema(
+    summary="List likes for a post",
+    tags=["Likes"],
+    parameters=[
+        OpenApiParameter("author_id", OpenApiTypes.STR, OpenApiParameter.PATH),
+        OpenApiParameter("post_id", OpenApiTypes.STR, OpenApiParameter.PATH),
+    ],
+    responses={200: RemoteLikeCollectionSerializer, 401: OpenApiResponse(description="Unauthorized"), 404: OpenApiResponse(description="Not found")},
+)
+@api_view(["GET"])
+@permission_classes([AllowAny])
+@authentication_classes([])
 def author_post_likes(request, author_id, post_id):
     if not authenticate_remote_node(request):
-        return JsonResponse({"error": "Unauthorized"}, status=401)
+        return Response({"error": "Unauthorized"}, status=status.HTTP_401_UNAUTHORIZED)
     entry = get_object_or_404(Entry, id=post_id, author_id=author_id)
     aliases = _entry_aliases(entry, request)
     likes = Like.objects.filter(object__in=aliases).order_by("published")
@@ -221,7 +275,7 @@ def author_post_likes(request, author_id, post_id):
             "published": like.published.isoformat(),
             "author": build_author_payload(like.author),
         })
-    return JsonResponse({"type": "likes", "items": items, "count": len(items)})
+    return Response({"type": "likes", "items": items, "count": len(items)})
 
 
 def _handle_inbox_entry(target_author, data):
@@ -327,13 +381,20 @@ def _get_or_create_remote_author(author_data):
     return author
 
 
+@extend_schema(
+    summary="List posts for an author",
+    tags=["Posts"],
+    parameters=[OpenApiParameter("author_id", OpenApiTypes.STR, OpenApiParameter.PATH)],
+    responses={200: RemotePostCollectionSerializer, 401: OpenApiResponse(description="Unauthorized"), 404: OpenApiResponse(description="Not found")},
+)
+@api_view(["GET"])
+@permission_classes([AllowAny])
+@authentication_classes([])
 def author_posts_api(request, author_id):
     if not authenticate_remote_node(request):
-        return JsonResponse({"error": "Unauthorized"}, status=401)
-
+        return Response({"error": "Unauthorized"}, status=status.HTTP_401_UNAUTHORIZED)
     author = get_object_or_404(Author, id=author_id)
     posts = Entry.objects.filter(author=author, is_deleted=False).order_by('-published_at')
-
     items = []
     for entry in posts:
         image_href = entry.image_href
@@ -342,7 +403,6 @@ def author_posts_api(request, author_id):
             image_url = _absolute_url(request, image_href)
             if image_url:
                 image_payload = {"type": "Image", "url": image_url}
-
         items.append({
             "type": "post",
             "id": entry.fqid,
@@ -366,8 +426,4 @@ def author_posts_api(request, author_id):
             "description": entry.description,
             "image": image_payload,
         })
-
-    return JsonResponse({
-        "type": "posts",
-        "items": items
-    })
+    return Response({"type": "posts", "items": items})
