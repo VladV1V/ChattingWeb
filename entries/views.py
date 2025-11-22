@@ -338,8 +338,10 @@ def push_entries_to_nodes(entry):
             host=node_host
         ).first()
         
-        if remote_author and remote_author.inbox_url:
-            send_to_remote_inbox(remote_author.inbox_url, payload)
+        if remote_author:
+            inbox_url = _remote_inbox_for(remote_author)
+            if inbox_url:
+                send_to_remote_inbox(inbox_url, payload)
 
 def notify_all_nodes_of_deletion(entry):
     from authors.models import RemoteNode
