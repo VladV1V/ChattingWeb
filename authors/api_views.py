@@ -113,7 +113,8 @@ def inbox_view(request, author_id):
         "comment": _handle_inbox_comment,
         "like": _handle_inbox_like,
         "follow": _handle_inbox_follow,
-        "delete": _handle_inbox_delete,
+        "unlike": _handle_inbox_unlike,
+        "unfollow": _handle_inbox_unfollow,
     }
     handler = handlers.get(object_type)
     if not handler:
@@ -124,6 +125,36 @@ def inbox_view(request, author_id):
         return Response({"error": str(exc)}, status=status.HTTP_400_BAD_REQUEST)
     return Response({"message": "Accepted"}, status=status.HTTP_202_ACCEPTED)
 
+
+def _handle_inbox_unlike(target_author, data):
+    author_data = data.get("author")
+    if not author_data:
+        raise ValueError("Unlike missing 'author' field")
+
+    remote_author = _get_or_create_remote_author(author_data)
+
+    # 2. Get the object URL (what they liked before)
+    object_url = data.get("object")
+    if not object_url:
+        raise ValueError("Unlike missing 'object' field")
+
+    Like.objects.filter(
+        author=remote_author,
+        object=object_url
+    ).delete()
+
+
+def _handle_inbox_unfollow(target_author, data):
+    actor_data = data.get("actor")
+    if not actor_data:
+        raise ValueError("Unfollow missing 'actor' field")
+
+    remote_actor = _get_or_create_remote_author(actor_data)
+
+    Follow.objects.filter(
+        from_author=remote_actor,
+        to_author=target_author
+    ).delete()
 
 def _extract_image_url(data):
     image_value = data.get("image")
