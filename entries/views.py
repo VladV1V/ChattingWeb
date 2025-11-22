@@ -88,12 +88,6 @@ def entry_detail(request, author_id, entry_id):
         not getattr(entry, "is_deleted", False)
     )
 
-    remote = svc._is_remote_author(entry.author)
-    if remote:
-        try:
-            svc.refresh_remote_interactions(entry)
-        except Exception:
-            pass
 
     # data
     likes_qs = Like.objects.filter(object__in=entry_aliases).order_by("published")
@@ -132,11 +126,9 @@ def entry_detail(request, author_id, entry_id):
                 )
             )
 
-    # attach counts to each comment for template simplicity
     for c in comments_qs:
         c.likes_count = comment_like_counts.get(c.id, 0)
 
-    # URLs
     like_create_url = reverse(
         "social:create_entry_like",
         kwargs={"author_serial": str(author.id), "entry_serial": str(entry.id)},
