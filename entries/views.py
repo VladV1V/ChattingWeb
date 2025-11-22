@@ -231,11 +231,11 @@ def stream(request):
 
         mutual_ids = set(followed_ids) & followers_of_me
 
-        public_entries   = base.filter(visibility=PUBLIC)
-        unlisted_entries = base.filter(visibility=UNLISTED, author_id__in=followed_ids)
-        friends_entries  = base.filter(visibility=FRIENDS,  author_id__in=mutual_ids)
+        visible = base.filter(
+            author_id__in=mutual_ids,
+            visibility__in=[PUBLIC, FRIENDS, UNLISTED],
+        )
 
-        visible = (public_entries | unlisted_entries | friends_entries).distinct()
 
     visible = visible.order_by("-updated_at", "-published_at")[:50]
     return render(request, "entries/stream.html", {"entries": visible})
