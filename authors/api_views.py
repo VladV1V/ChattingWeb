@@ -255,7 +255,7 @@ def _handle_inbox_follow(target_author, data):
     Follow.objects.update_or_create(
         from_author=actor,
         to_author=target_author,
-        defaults={"status": "Approved"},
+        defaults={"status": "pending"},
     )
 
 
