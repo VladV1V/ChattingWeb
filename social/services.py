@@ -156,6 +156,7 @@ def follow(from_author, to_author):
         if follow_obj.status != "approved":
             follow_obj.status = "approved"
             follow_obj.save(update_fields=["status"])
+        _pull_remote_entries(to_author)
     if created and _is_remote_author(to_author):
         summary = f"{from_author.display_name} wants to follow {to_author.display_name}"
         payload = build_follow_object(follow_obj, summary)
