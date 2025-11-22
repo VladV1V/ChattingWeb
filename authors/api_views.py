@@ -113,6 +113,7 @@ def inbox_view(request, author_id):
         "comment": _handle_inbox_comment,
         "like": _handle_inbox_like,
         "follow": _handle_inbox_follow,
+        "delete": _handle_inbox_delete,
     }
     handler = handlers.get(object_type)
     if not handler:
@@ -303,6 +304,18 @@ def _handle_inbox_like(target_author, data):
         social_services._fan_out_like_to_followers(like)
     except Exception:
         pass
+
+
+def _handle_inbox_delete(target_author, data):
+    target_id = data.get("object") or data.get("id")
+    if not target_id:
+        raise ValueError("Delete payload missing 'object' or 'id'")
+    entry = Entry.objects.filter(fqid=target_id).first()
+    if not entry:
+        return
+    entry.visibility = "DELETED"
+    entry.is_deleted = True
+    entry.save(update_fields=["visibility", "is_deleted", "updated_at"])
 
 
 
