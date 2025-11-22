@@ -153,7 +153,7 @@ def fetch_remote_author(request):
         if response.status_code == 200:
             try:
                 author_data = response.json()
-            except ValueError as e:
+            except ValueError:
                 messages.error(request, 'Remote node returned invalid JSON.')
                 return redirect('authors:find_remote_author_page')
 
@@ -165,31 +165,27 @@ def fetch_remote_author(request):
                 messages.error(request, 'Invalid author UUID in URL')
                 return redirect('authors:find_remote_author_page')
 
+            # Save or Update the Author
             try:
-                try:
-                    author = Author.objects.get(id=author_uuid)
-                    # Update fields
-                    author.display_name = author_data.get('displayName', 'Unknown')
-                    author.host = author_data.get('host', '')
-                    author.url = author_data.get('id', author_data.get('url', remote_url))
-                    author.github = author_data.get('github', '')
-                    author.profile_image = author_data.get('profileImage', '')
-                    author.bio = author_data.get('bio', '')
+                defaults = {
+                    "display_name": author_data.get('displayName', 'Unknown'),
+                    "host": author_data.get('host', ''),
+                    "url": author_data.get('id', author_data.get('url', remote_url)),
+                    "github": author_data.get('github', ''),
+                    "profile_image": author_data.get('profileImage', ''),
+                    "bio": author_data.get('bio', ''),
+                }
+
+                # 'update_or_create' handles the "try get, except does not exist create" logic automatically
+                author, created = Author.objects.update_or_create(
+                    id=author_uuid,
+                    defaults=defaults
+                )
+
+                # If it was created, ensure user is None (since it's remote)
+                if created:
+                    author.user = None
                     author.save()
-                    created = False
-                except Author.DoesNotExist:
-                    # Create new author
-                    author = Author.objects.create(
-                        id=author_uuid,
-                        display_name=author_data.get('displayName', 'Unknown'),
-                        host=author_data.get('host', ''),
-                        url=author_data.get('id', author_data.get('url', remote_url)),
-                        github=author_data.get('github', ''),
-                        profile_image=author_data.get('profileImage', ''),
-                        bio=author_data.get('bio', ''),
-                        user=None,
-                    )
-                    created = True
 
                 action = "Added" if created else "Updated"
                 messages.success(request, f'{action} remote author: {author.display_name}')
@@ -198,19 +194,34 @@ def fetch_remote_author(request):
             except Exception as e:
                 import traceback
                 traceback.print_exc()
-                messages.error(request, f'Error saving author: {str(e)}')
+                messages.error(request, f'Error saving author to DB: {str(e)}')
                 return redirect('authors:find_remote_author_page')
 
         else:
-            messages.error(request, f'Could not fetch author. Status: {response.status_code}')
+            print("\n" + "!" * 50)
+            print(f"Remote Node returned {response.status_code}")
+            print(f"Target URL: {remote_url}")
+            print(f"Using Creds: {remote_node.username} / {remote_node.password}")
+
+            # Print headers to ensure Authorization is present
+            print(f"Sent Headers: {response.request.headers}")
+
+            # Print response body to see the specific error message from them
+            print(f"Remote Response Body:\n{response.text}")
+            print("!" * 50 + "\n")
+
+            messages.error(request,
+                           f'Could not fetch author. Status: {response.status_code}. Check server console for details.')
             return redirect('authors:find_remote_author_page')
 
     except requests.exceptions.RequestException as e:
-        messages.error(request, f'Network error: {str(e)}')
+        # Note: We CANNOT access 'response' here because the connection failed entirely
+        print(f"\nNETWORK ERROR: {e}\n")
+        messages.error(request, f'Network connection failed: {str(e)}')
         return redirect('authors:find_remote_author_page')
     except Exception as e:
         import traceback
         traceback.print_exc()
-        messages.error(request, f'Error: {str(e)}')
+        messages.error(request, f'Unexpected Error: {str(e)}')
         return redirect('authors:find_remote_author_page')
 
