@@ -45,6 +45,8 @@ def profile_view(request, author_id):
     # Get all entries by this author (including deleted ones)
     all_entries = Entry.objects.filter(author=author, is_deleted=False).order_by('-published_at')
 
+    is_remote_author = (author.user is None)
+
     # Hide FRIENDS and UNLISTED posts for non-owners
     if not (
         request.user.is_authenticated
@@ -68,11 +70,13 @@ def profile_view(request, author_id):
         else:
             pending_requests_count = Follow.objects.filter(to_author=author, status="pending").count()
 
+
     return render(request, 'authors/profile.html', {
         'author': author,
         'posts': visible_posts,
         'is_following': is_following,
         'pending_requests_count': pending_requests_count,
+        'is_remote_author': is_remote_author,
     })
 
 def authors_list_view(request):
