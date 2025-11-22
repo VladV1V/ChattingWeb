@@ -1,3 +1,5 @@
+from urllib.parse import urlparse
+
 from django.shortcuts import get_object_or_404
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_GET
@@ -260,14 +262,31 @@ def _handle_inbox_follow(target_author, data):
 
 
 def _get_or_create_remote_author(author_data):
-    author_id = author_data["id"]
+    author_id = author_data.get("id")
+
+    if not author_id and author_data.get("uuid") and author_data.get("host"):
+        # Fallback for Model B if 'id' is missing but uuid exists
+        author_id = f"{author_data['host']}authors/{author_data['uuid']}"
+
+    if not author_id:
+        # If we still don't have an ID, we can't save it.
+        # Log this error in production
+        return None
+
     host = author_data.get("host")
     if not host:
-        host = author_id.split("/authors/")[0] + "/"
+        try:
+            parsed = urlparse(author_id)
+            host = f"{parsed.scheme}://{parsed.netloc}/"
+        except:
+            host = ""
+
+    url_val = author_data.get("url") or author_data.get("web") or author_id
+
     defaults = {
         "display_name": author_data.get("displayName", "Unknown"),
         "host": host,
-        "url": author_data.get("url", author_id),
+        "url": url_val,
         "github": author_data.get("github", ""),
         "profile_image": author_data.get("profileImage", ""),
         "bio": author_data.get("bio", ""),
