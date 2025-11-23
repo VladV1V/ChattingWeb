@@ -74,9 +74,7 @@ urlpatterns = [
     
     path("api/authors/<uuid:author_id>/posts/<uuid:post_id>/comments", api_views.author_post_comments, name="api-author-post-comments"),
     path("api/authors/<uuid:author_id>/posts/<uuid:post_id>/likes", api_views.author_post_likes, name="api-author-post-likes"),
-    path("api/authors/<uuid:author_serial>/entries/<uuid:entry_serial>", api_views.author_entry_api, name="api-author-entry-detail"),
     path("api/authors/<uuid:author_serial>/entries/<uuid:entry_serial>/comments/create", api_create_entry_comment, name="api-create-entry-comment"),
-    path("api/authors/<uuid:author_serial>/entries/<uuid:entry_serial>/comments", api_list_entry_comments, name="api-list-entry-comments"),
     path("api/authors/<uuid:author_serial>/entries/<uuid:entry_serial>/likes", api_list_entry_likes, name="api-list-entry-likes"),
     path("api/authors/<uuid:author_serial>/entries/<uuid:entry_serial>/likes/create", api_create_entry_like, name="api-create-entry-like"),
     path("api/authors/<uuid:author_id>/follow/<uuid:target_id>/", api_follow_request, name="api-follow-request"),
@@ -85,10 +83,22 @@ urlpatterns = [
     path("api/authors/<uuid:author_id>/follow-requests/<int:request_id>/deny/", api_deny_follow, name="api-deny-follow"),
     path("api/authors/<uuid:target_id>/follow_toggle/", api_follow_toggle, name="api-follow-toggle"),
     path('api/authors/<uuid:author_id>/posts/', author_api_views.author_posts_api, name='author_posts_api'),
+
+    # Authors API
+    path('api/authors/', api_views.authors_list_api, name='api-authors-list'),
     path('api/authors/<uuid:author_id>/', api_views.author_api_detail, name='api-author-detail'),
+
+    # Inbox API
     path('api/authors/<uuid:author_id>/inbox', api_views.inbox_view, name='api-author-inbox'),
 
-    path('api/authors/', api_views.authors_list_api, name='api-authors-list'),
+    # Entries API
+    path('api/authors/<uuid:author_id>/entries/', author_api_views.author_posts_api, name='author_entries_api'),
+    path("api/authors/<uuid:author_serial>/entries/<uuid:entry_serial>", api_views.author_entry_api, name="api-author-entry-detail"),
+    
+    # Comments API
+    path("api/authors/<uuid:author_serial>/entries/<uuid:entry_serial>/comments", api_views.author_entry_comments, name="api-author-entry-comments"),
+
+    # Likes API
 ]
 urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
 

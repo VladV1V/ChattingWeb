@@ -23,6 +23,7 @@ def ping(request):
 
 
 @extend_schema(
+    exclude=True,
     summary="Create a comment",
     tags=["Comments"],
     parameters=[
@@ -107,6 +108,7 @@ def api_list_entry_likes(request, author_serial, entry_serial):
 
 
 @extend_schema(
+    exclude=True,
     summary="Create like for entry",
     tags=["Likes"],
     parameters=[
@@ -151,6 +153,7 @@ def api_list_comment_likes(request, comment_fqid):
 
 
 @extend_schema(
+    exclude=True,
     summary="Create like for comment",
     tags=["Likes"],
     parameters=[OpenApiParameter("comment_fqid", OpenApiTypes.STR, OpenApiParameter.PATH)],
@@ -169,6 +172,7 @@ def api_create_comment_like(request, comment_fqid):
 
 
 @extend_schema(
+    exclude=True,
     summary="Send follow request",
     tags=["Follows"],
     parameters=[
@@ -192,6 +196,7 @@ def api_follow_request(request, author_id, target_id):
 
 
 @extend_schema(
+    exclude=True,
     summary="List pending follow requests for author",
     tags=["Follows"],
     parameters=[OpenApiParameter("author_id", OpenApiTypes.STR, OpenApiParameter.PATH)],
@@ -219,6 +224,7 @@ def api_follow_requests_list(request, author_id):
 
 
 @extend_schema(
+    exclude=True,
     summary="Approve a follow request",
     tags=["Follows"],
     parameters=[
@@ -243,6 +249,7 @@ def api_approve_follow(request, author_id, request_id):
 
 
 @extend_schema(
+    exclude=True,
     summary="Deny a follow request",
     tags=["Follows"],
     parameters=[
@@ -267,6 +274,7 @@ def api_deny_follow(request, author_id, request_id):
 
 
 @extend_schema(
+    exclude=True,
     summary="Toggle follow",
     tags=["Follows"],
     parameters=[OpenApiParameter("target_id", OpenApiTypes.STR, OpenApiParameter.PATH)],
