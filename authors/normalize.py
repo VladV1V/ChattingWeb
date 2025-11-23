@@ -1,15 +1,25 @@
+
 from urllib.parse import urlparse
-
-
 
 # This code was revised using ChatGPT5, "how do I ensure the JSON other groups send will be compatiable with our current models?",Accessed 20-11-2025
-from urllib.parse import urlparse
+
+def canonical_url(url):
+    if not url:
+        return None
+    u = url.strip().rstrip("/")
+
+    if "/authors/" in u and "/api/" not in u:
+        u = u.replace("/authors/", "/api/authors/")
+
+    return u + "/"
+
 
 def normalize_inbound_author(data):
     if not data:
         return None
-    
-    author_id = (
+
+    # Pick the most likely ID
+    raw_author_id = (
         data.get("id")
         or data.get("url")
         or data.get("web")
@@ -20,10 +30,10 @@ def normalize_inbound_author(data):
         )
     )
 
-    if author_id:
-        author_id = author_id.rstrip("/") + "/"
+    # Canonicalize
+    author_id = canonical_url(raw_author_id)
 
- 
+    # Normalize host
     host = data.get("host")
     if not host and author_id:
         try:
@@ -34,9 +44,8 @@ def normalize_inbound_author(data):
     else:
         host = host.rstrip("/") + "/" if host else ""
 
-    author_url = data.get("url") or data.get("id") or author_id
-    if author_url:
-        author_url = author_url.rstrip("/") + "/"
+    # Display URL should also be canonicalized
+    author_url = canonical_url(data.get("url") or data.get("id") or author_id)
 
     return {
         "id": author_id,
@@ -58,7 +67,6 @@ def normalize_inbound_author(data):
     }
 
 
-
 def normalize_inbound_post(data):
     author = normalize_inbound_author(
         data.get("author") or data.get("actor") or {}
@@ -78,4 +86,3 @@ def normalize_inbound_post(data):
         "image": data.get("image") or None,
         "author": author,
     }
-
