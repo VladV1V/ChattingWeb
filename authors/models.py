@@ -1,5 +1,6 @@
 import os
 import uuid
+from urllib.parse import urlparse
 
 from django.conf import settings
 from django.contrib.auth.models import User
@@ -52,6 +53,51 @@ class RemoteNode(models.Model):
     password = models.CharField(max_length=100)
     is_active = models.BooleanField(default=True)
     display_name = models.CharField(max_length=200)
+
+    def clean(self):
+        if self.url:
+            self.url = self.url.strip()
+            parsed = urlparse(self.url)
+            if not parsed.scheme:
+                self.url = f"https://{self.url}"
+
+            if not self.url.endswith("/"):
+                self.url += "/"
+
+    def save(self, *args, **kwargs):
+        self.clean()
+        super().save(*args, **kwargs)
+
+    @property
+    def base_url(self):
+        parsed = urlparse(self.url)
+        return f"{parsed.scheme}://{parsed.netloc}"
+
+    def to_compatible_json(self):
+        return {
+            "name": self.display_name,
+            "base_url": self.base_url,  # Uses the stripped version
+            "basic_auth_user": self.username,
+            "basic_auth_password": self.password,
+            "enabled": self.is_active
+        }
+
+    @classmethod
+    def from_compatible_json(cls, data):
+        incoming_url = data.get("base_url", "")
+        if not incoming_url.endswith("/api/") and not incoming_url.endswith("/api"):
+            incoming_url = incoming_url.rstrip("/") + "/api/"
+
+        node, created = cls.objects.update_or_create(
+            url=incoming_url,
+            defaults={
+                "display_name": data.get("name", "Unknown Node"),
+                "username": data.get("basic_auth_user", ""),
+                "password": data.get("basic_auth_password", ""),
+                "is_active": data.get("enabled", True)
+            }
+        )
+        return node
 
 def _normalize_host(url):
 
