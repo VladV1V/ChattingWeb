@@ -296,6 +296,57 @@ def author_post_comments(request, author_id, post_id):
 
 
 @extend_schema(
+    summary="List comments for an entry (remote)",
+    tags=["Comments"],
+    parameters=[
+        OpenApiParameter("author_serial", OpenApiTypes.STR, OpenApiParameter.PATH, description="Author UUID"),
+        OpenApiParameter("entry_serial", OpenApiTypes.STR, OpenApiParameter.PATH, description="Entry UUID"),
+    ],
+    responses={200: RemoteCommentCollectionSerializer, 401: OpenApiResponse(description="Unauthorized"), 404: OpenApiResponse(description="Not found")},
+)
+@api_view(["GET"])
+@permission_classes([AllowAny])
+@authentication_classes([])
+def author_entry_comments(request, author_serial, entry_serial):
+    if not authenticate_remote_node(request):
+        return Response({"error": "Unauthorized"}, status=status.HTTP_401_UNAUTHORIZED)
+    author = get_object_or_404(Author, id=author_serial)
+    entry = get_object_or_404(Entry, id=entry_serial, author=author)
+    
+    if entry.is_deleted or entry.visibility == "DELETED":
+        return Response({"error": "Not found"}, status=status.HTTP_404_NOT_FOUND)
+    
+    if entry.visibility != "PUBLIC":
+        return Response({"error": "Not found"}, status=status.HTTP_404_NOT_FOUND)
+    
+    aliases = _entry_aliases(entry, request)
+    comments = Comment.objects.filter(entry__in=aliases).order_by("published")
+    items = []
+    for comment in comments:
+        author_payload = build_author_payload(comment.author)
+        # Ensure entry uses the canonical FQID or local URL
+        entry_id = entry.fqid or request.build_absolute_uri(entry.get_absolute_url())
+        items.append({
+            "type": "comment",
+            "author": {
+                "type": author_payload.get("type", "author"),
+                "id": author_payload.get("id", ""),
+                "web": author_payload.get("web", ""),
+                "host": author_payload.get("host", ""),
+                "displayName": author_payload.get("displayName", ""),
+                "github": author_payload.get("github", ""),
+                "profileImage": author_payload.get("profileImage", ""),
+            },
+            "comment": comment.comment,
+            "contentType": comment.content_type,
+            "published": comment.published.isoformat() if comment.published else "",
+            "id": comment.id,
+            "entry": entry_id,
+        })
+    return Response({"type": "comments", "items": items, "comments": items, "count": len(items)})
+
+
+@extend_schema(
     summary="List likes for a post",
     tags=["Likes"],
     parameters=[
@@ -618,7 +669,7 @@ def author_posts_api(request, author_id):
     if author.user is None:
         sync_author_entries(author)
 
-    posts = Entry.objects.filter(author=author, is_deleted=False).order_by('-published_at')
+    posts = Entry.objects.filter(author=author, is_deleted=False, visibility="PUBLIC").order_by('-published_at')
     items = []
     for entry in posts:
         image_href = entry.image_href
@@ -675,7 +726,7 @@ def author_entry_api(request, author_serial, entry_serial):
     if entry.is_deleted or entry.visibility == "DELETED":
         return Response({"error": "Not found"}, status=status.HTTP_404_NOT_FOUND)
     
-    if entry.visibility not in ["PUBLIC", "UNLISTED", "FRIENDS"]:
+    if entry.visibility != "PUBLIC":
         return Response({"error": "Not found"}, status=status.HTTP_404_NOT_FOUND)
     
     aliases = _entry_aliases(entry, request)
