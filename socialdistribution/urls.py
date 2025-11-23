@@ -68,15 +68,17 @@ urlpatterns = [
 
     path("accounts/", include("django.contrib.auth.urls")),
     path("api/ping/", ping, name="api-ping"),
+
+    path("api/comments/<path:comment_fqid>/likes", api_list_comment_likes, name="api-list-comment-likes"),
+    path("api/comments/<path:comment_fqid>/likes/create", api_create_comment_like, name="api-create-comment-like"),
     
     path("api/authors/<uuid:author_id>/posts/<uuid:post_id>/comments", api_views.author_post_comments, name="api-author-post-comments"),
     path("api/authors/<uuid:author_id>/posts/<uuid:post_id>/likes", api_views.author_post_likes, name="api-author-post-likes"),
+    path("api/authors/<uuid:author_serial>/entries/<uuid:entry_serial>", api_views.author_entry_api, name="api-author-entry-detail"),
     path("api/authors/<uuid:author_serial>/entries/<uuid:entry_serial>/comments/create", api_create_entry_comment, name="api-create-entry-comment"),
     path("api/authors/<uuid:author_serial>/entries/<uuid:entry_serial>/comments", api_list_entry_comments, name="api-list-entry-comments"),
     path("api/authors/<uuid:author_serial>/entries/<uuid:entry_serial>/likes", api_list_entry_likes, name="api-list-entry-likes"),
     path("api/authors/<uuid:author_serial>/entries/<uuid:entry_serial>/likes/create", api_create_entry_like, name="api-create-entry-like"),
-    path("api/comments/<path:comment_fqid>/likes", api_list_comment_likes, name="api-list-comment-likes"),
-    path("api/comments/<path:comment_fqid>/likes/create", api_create_comment_like, name="api-create-comment-like"),
     path("api/authors/<uuid:author_id>/follow/<uuid:target_id>/", api_follow_request, name="api-follow-request"),
     path("api/authors/<uuid:author_id>/follow-requests/", api_follow_requests_list, name="api-follow-requests-list"),
     path("api/authors/<uuid:author_id>/follow-requests/<int:request_id>/approve/", api_approve_follow, name="api-approve-follow"),
@@ -86,6 +88,7 @@ urlpatterns = [
     path('api/authors/<uuid:author_id>', api_views.author_api_detail, name='api-author-detail'),
     path('api/authors/<uuid:author_id>/inbox', api_views.inbox_view, name='api-author-inbox'),
 
+    path('api/authors/', api_views.authors_list_api, name='api-authors-list'),
 ]
 urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
 

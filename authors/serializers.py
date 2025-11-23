@@ -69,3 +69,8 @@ class RemotePostSerializer(serializers.Serializer):
 class RemotePostCollectionSerializer(serializers.Serializer):
     type = serializers.CharField()
     items = RemotePostSerializer(many=True)
+
+
+class RemoteAuthorCollectionSerializer(serializers.Serializer):
+    type = serializers.CharField()
+    authors = RemoteAuthorSerializer(many=True)
