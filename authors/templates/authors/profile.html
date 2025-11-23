@@ -8,7 +8,12 @@
 
 <div class="header">
     <div class="header-left">
-        <img src="{{ author.profile_image }}" alt="Avatar">
+
+        <!--The following is revised from OpenAI ChatGPT5, "fix default image", https://chatgpt.com/, 23-Nov-2025-->
+        <img 
+            src="{% if author.profile_image %}{{ author.profile_image }}{% else %}{% static 'authors/images/profile_img.png' %}{% endif %}" 
+            alt="Avatar"
+        >
         <div>
             <h1>{{ author.display_name }}</h1>
 

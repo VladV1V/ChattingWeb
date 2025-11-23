@@ -4,7 +4,7 @@ from rest_framework import serializers
 '''The following fix for default profile image is revised from: Open AI ChatGPT5, https://chatgpt.com/, "default profile image fix", 23-Nov-2025'''
 '''Comments are modified from VSCode Copilot suggestions.'''
 # The default profile image URL to use if none is provided:
-default_profile_img = "/static/authors/images/profile_img.png"
+default_profile_img = "/static/images/profile_img.png"
 
 class RemoteAuthorSerializer(serializers.Serializer):
     type = serializers.CharField()

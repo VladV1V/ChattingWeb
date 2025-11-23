@@ -198,7 +198,7 @@ def build_follow_object(follow, summary):
 
 
 # The default profile image for authors is defined below
-default_profile_img = "/static/authors/images/profile_img.png"
+default_profile_img = "/static/images/profile_img.png"
 
 def build_author_payload(author):
     api_root = get_author_api_root(author)
