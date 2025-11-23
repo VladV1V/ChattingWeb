@@ -4,6 +4,7 @@ from django.shortcuts import get_object_or_404
 from django.utils.dateparse import parse_datetime
 from django.utils import timezone
 from django.conf import settings
+from django.db.models import Q
 import json
 import base64
 from rest_framework.decorators import api_view, permission_classes, authentication_classes
@@ -384,17 +385,26 @@ def _handle_inbox_delete(target_author, data):
         target_id = target_obj
     if not target_id:
         raise ValueError("Delete payload missing 'object' or 'id'")
-    candidate_ids = {target_id}
+    candidate_ids = {str(target_id)}
     stripped = str(target_id).rstrip("/")
     if stripped:
         candidate_ids.add(stripped)
         candidate_ids.add(f"{stripped}/")
+    try:
+        last_segment = urlparse(str(target_id)).path.rstrip("/").split("/")[-1]
+        if last_segment:
+            candidate_ids.add(last_segment)
+    except Exception:
+        pass
     entry = (
-        Entry.objects.filter(fqid__in=candidate_ids)
+        Entry.objects.filter(
+            Q(fqid__in=candidate_ids)
+            | Q(source__in=candidate_ids)
+            | Q(origin__in=candidate_ids)
+            | Q(id__in=candidate_ids)
+        )
         .order_by("-updated_at")
         .first()
-        or Entry.objects.filter(source__in=candidate_ids).order_by("-updated_at").first()
-        or Entry.objects.filter(origin__in=candidate_ids).order_by("-updated_at").first()
     )
     if not entry:
         return
