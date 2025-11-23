@@ -1,5 +1,7 @@
+import uuid
 from urllib.parse import urlparse
 
+import requests
 from django.shortcuts import get_object_or_404
 from django.utils.dateparse import parse_datetime
 from django.utils import timezone
@@ -7,6 +9,8 @@ from django.conf import settings
 from django.db.models import Q
 import json
 import base64
+
+from requests.auth import HTTPBasicAuth
 from rest_framework.decorators import api_view, permission_classes, authentication_classes
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
@@ -511,6 +515,94 @@ def _get_or_create_remote_author(author_data):
     return author
 
 
+def sync_author_entries(author):
+    host = author.host
+    if not host:
+        return
+
+    # We only sync remote authors (user is None)
+    if author.user is not None:
+        return
+
+    remote_node = RemoteNode.objects.filter(url__contains=host).first()
+    if not remote_node:
+        # Fallback: try matching just the domain
+        try:
+            domain = urlparse(host).netloc
+            remote_node = RemoteNode.objects.filter(url__contains=domain).first()
+        except:
+            pass
+
+    if not remote_node:
+        return
+
+    base_url = f"{host.rstrip('/')}/authors/{author.id}/entries/"
+
+    try:
+        # Authenticated
+        response = requests.get(
+            base_url,
+            auth=HTTPBasicAuth(remote_node.username, remote_node.password),
+            headers={'Accept': 'application/json'},
+            timeout=5
+        )
+
+        # Anonymous Retry
+        if response.status_code == 403:
+            response = requests.get(
+                base_url,
+                headers={'Accept': 'application/json'},
+                timeout=5
+            )
+
+        if response.status_code == 200:
+            data = response.json()
+
+            items = data.get("src", []) or data.get("items", []) or data.get("entries", [])
+
+            for item in items:
+                # Get ID
+                entry_fqid = item.get("id")
+                if not entry_fqid:
+                    continue
+
+                # Extract UUID
+                try:
+                    if "/entries/" in entry_fqid:
+                        entry_uuid = entry_fqid.rstrip('/').split('/')[-1]
+                    else:
+                        entry_uuid = entry_fqid
+                    uuid.UUID(entry_uuid)  # Verify valid UUID
+                except ValueError:
+                    continue
+
+                # Parse Date
+                published_dt = timezone.now()
+                if item.get("published"):
+                    try:
+                        published_dt = parse_datetime(item.get("published"))
+                    except:
+                        pass
+
+                # Save to DB
+                Entry.objects.update_or_create(
+                    id=entry_uuid,
+                    defaults={
+                        "author": author,
+                        "title": item.get("title", "Untitled"),
+                        "description": item.get("description", ""),
+                        "content": item.get("content", ""),
+                        "content_type": item.get("contentType", "text/plain"),
+                        "visibility": item.get("visibility", "PUBLIC"),
+                        "published_at": published_dt,
+                        "fqid": entry_fqid,
+                        "source": item.get("source", entry_fqid),
+                        "origin": item.get("origin", entry_fqid),
+                    }
+                )
+    except Exception as e:
+        print(f"Sync error for {author.display_name}: {e}")
+
 @extend_schema(
     summary="List posts for an author",
     tags=["Posts"],
@@ -524,6 +616,10 @@ def author_posts_api(request, author_id):
     if not authenticate_remote_node(request):
         return Response({"error": "Unauthorized"}, status=status.HTTP_401_UNAUTHORIZED)
     author = get_object_or_404(Author, id=author_id)
+
+    if author.user is None:
+        sync_author_entries(author)
+
     posts = Entry.objects.filter(author=author, is_deleted=False).order_by('-published_at')
     items = []
     for entry in posts:
