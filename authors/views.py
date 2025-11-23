@@ -10,6 +10,7 @@ from django.contrib.auth.forms import UserCreationForm
 from requests.auth import HTTPBasicAuth
 
 from entries.models import Entry
+from .api_views import sync_author_entries
 from .models import Author
 from social import services as follow_svc
 from social.models import Follow
@@ -45,6 +46,7 @@ def profile_view(request, author_id):
     if author.user is None:
         # We assume if user is None, it's a remote author
         sync_author_with_remote(author)
+        sync_author_entries(author)
 
     # Get all entries by this author (including deleted ones)
     all_entries = Entry.objects.filter(author=author, is_deleted=False).order_by('-published_at')
