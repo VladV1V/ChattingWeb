@@ -384,7 +384,18 @@ def _handle_inbox_delete(target_author, data):
         target_id = target_obj
     if not target_id:
         raise ValueError("Delete payload missing 'object' or 'id'")
-    entry = Entry.objects.filter(fqid=target_id).first()
+    candidate_ids = {target_id}
+    stripped = str(target_id).rstrip("/")
+    if stripped:
+        candidate_ids.add(stripped)
+        candidate_ids.add(f"{stripped}/")
+    entry = (
+        Entry.objects.filter(fqid__in=candidate_ids)
+        .order_by("-updated_at")
+        .first()
+        or Entry.objects.filter(source__in=candidate_ids).order_by("-updated_at").first()
+        or Entry.objects.filter(origin__in=candidate_ids).order_by("-updated_at").first()
+    )
     if not entry:
         return
     entry.visibility = "DELETED"
