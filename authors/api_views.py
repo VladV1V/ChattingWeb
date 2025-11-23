@@ -678,7 +678,7 @@ def author_posts_api(request, author_id):
             if image_url:
                 image_payload = {"type": "Image", "url": image_url}
         items.append({
-            "type": "post",
+            "type": "entry",
             "id": entry.fqid,
             "title": entry.title,
             "content": entry.content,
@@ -700,7 +700,7 @@ def author_posts_api(request, author_id):
             "description": entry.description,
             "image": image_payload,
         })
-    return Response({"type": "posts", "items": items})
+    return Response({"type": "entries", "src": items})
 
 
 @extend_schema(
