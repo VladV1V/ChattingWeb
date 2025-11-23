@@ -240,6 +240,8 @@ def store_entry_payload(data):
     entry, created = Entry.objects.get_or_create(fqid=entry_id, defaults=defaults)
     if not created:
         for key, value in defaults.items():
+            if key == "is_deleted":
+                value = entry.is_deleted or value
             setattr(entry, key, value)
     if image_url is not None:
         entry.remote_image_url = image_url or ""
