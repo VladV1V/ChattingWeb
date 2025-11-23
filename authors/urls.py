@@ -12,5 +12,3 @@ urlpatterns = [
     path('find-remote/', views.find_remote_author_page, name='find_remote_author_page'),
     path('fetch-remote/', views.fetch_remote_author, name='fetch_remote_author'),
 ]
-
-

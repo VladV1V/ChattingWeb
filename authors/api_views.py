@@ -3,6 +3,7 @@ from urllib.parse import urlparse
 from django.shortcuts import get_object_or_404
 from django.utils.dateparse import parse_datetime
 from django.utils import timezone
+from django.conf import settings
 import json
 import base64
 from rest_framework.decorators import api_view, permission_classes, authentication_classes
@@ -13,12 +14,14 @@ from drf_spectacular.utils import extend_schema, OpenApiParameter, OpenApiTypes,
 from authors.models import RemoteNode, Author
 from entries.models import Entry
 from social.models import Comment, Like, Follow
-from authors.utils import build_author_payload
+from authors.utils import build_author_payload, get_author_api_root, get_frontend_root
 from .serializers import (
     RemoteAuthorSerializer,
     RemoteCommentCollectionSerializer,
     RemoteLikeCollectionSerializer,
     RemotePostCollectionSerializer,
+    RemotePostSerializer,
+    RemoteAuthorCollectionSerializer,
 )
 def _absolute_url(request, url_value):
     if not url_value:
@@ -74,6 +77,41 @@ def author_api_detail(request, author_id):
         "bio": author.bio or "",
     }
     return Response(author_data)
+
+
+# Return list of all authors on our node
+@extend_schema(
+    summary="List all authors on this node",
+    tags=["Authors"],
+    responses={200: RemoteAuthorCollectionSerializer, 401: OpenApiResponse(description="Unauthorized")},
+)
+@api_view(["GET"])
+@permission_classes([AllowAny])
+@authentication_classes([])
+def authors_list_api(request):
+    if not authenticate_remote_node(request):
+        return Response({"error": "Unauthorized"}, status=status.HTTP_401_UNAUTHORIZED)
+    
+    # Get all local authors ONLY (authors with a user account, i.e., on our node)
+    # Remote authors have user=None, so filtering by user__isnull=False ensures
+    # we only return authors that belong to this node, not remote authors
+    authors = Author.objects.filter(user__isnull=False).order_by('display_name')
+    
+    items = []
+    for author in authors:
+        items.append({
+            "type": "author",
+            "id": author.url,
+            "displayName": author.display_name,
+            "host": author.host,
+            "url": author.url,
+            "github": author.github or "",
+            "profileImage": _absolute_url(request, author.profile_image) or "",
+            "bio": author.bio or "",
+        })
+    
+    return Response({"type": "authors", "authors": items})
+
 
 # Posts handling from remote
 @extend_schema(
@@ -427,3 +465,145 @@ def author_posts_api(request, author_id):
             "image": image_payload,
         })
     return Response({"type": "posts", "items": items})
+
+
+@extend_schema(
+    summary="Get a specific entry by author and entry serial",
+    tags=["Posts"],
+    parameters=[
+        OpenApiParameter("author_serial", OpenApiTypes.STR, OpenApiParameter.PATH, description="Author UUID"),
+        OpenApiParameter("entry_serial", OpenApiTypes.STR, OpenApiParameter.PATH, description="Entry UUID"),
+    ],
+    responses={200: RemotePostSerializer, 401: OpenApiResponse(description="Unauthorized"), 404: OpenApiResponse(description="Not found")},
+)
+@api_view(["GET"])
+@permission_classes([AllowAny])
+@authentication_classes([])
+def author_entry_api(request, author_serial, entry_serial):
+    if not authenticate_remote_node(request):
+        return Response({"error": "Unauthorized"}, status=status.HTTP_401_UNAUTHORIZED)
+    
+    author = get_object_or_404(Author, id=author_serial)
+    entry = get_object_or_404(Entry, id=entry_serial, author=author)
+    
+    if entry.is_deleted or entry.visibility == "DELETED":
+        return Response({"error": "Not found"}, status=status.HTTP_404_NOT_FOUND)
+    
+    if entry.visibility not in ["PUBLIC", "UNLISTED", "FRIENDS"]:
+        return Response({"error": "Not found"}, status=status.HTTP_404_NOT_FOUND)
+    
+    aliases = _entry_aliases(entry, request)
+    
+    api_root = get_author_api_root(author)
+    frontend_root = get_frontend_root(api_root)
+    
+    entry_web_url = entry.get_absolute_url()
+    if not entry_web_url.startswith("http") and frontend_root:
+        entry_web_url = f"{frontend_root}{entry_web_url}"
+    elif not entry_web_url.startswith("http"):
+        entry_web_url = request.build_absolute_uri(entry.get_absolute_url())
+    
+    entry_id = entry.fqid or (
+        f"{api_root}/authors/{author.id}/entries/{entry.id}" if api_root else str(entry.id)
+    )
+    
+    comments = Comment.objects.filter(entry__in=aliases).order_by("-published")[:5]
+    total_comments_count = Comment.objects.filter(entry__in=aliases).count()
+    comment_src = []
+    for comment in comments:
+        comment_likes = Like.objects.filter(object=comment.id).order_by("-published")[:50]
+        comment_like_src = []
+        for comment_like in comment_likes:
+            comment_like_src.append({
+                "type": "like",
+                "author": build_author_payload(comment_like.author),
+                "published": comment_like.published.isoformat() if comment_like.published else "",
+                "id": comment_like.id,
+                "object": comment_like.object,
+            })
+        
+        comment_web_url = entry_web_url
+        comment_api_id = str(comment.id)
+        comment_likes_web = f"{comment_web_url}#comment-{comment.id}"
+        comment_likes_id = f"{api_root}/comments/{comment.id}/likes" if api_root else f"{comment.id}/likes"
+        
+        comment_src.append({
+            "type": "comment",
+            "author": build_author_payload(comment.author),
+            "comment": comment.comment,
+            "contentType": comment.content_type,
+            "published": comment.published.isoformat() if comment.published else "",
+            "id": comment_api_id,
+            "entry": comment.entry,
+            "web": comment_web_url,
+            "likes": {
+                "type": "likes",
+                "id": comment_likes_id,
+                "web": comment_likes_web,
+                "page_number": 1,
+                "size": 50,
+                "count": Like.objects.filter(object=comment.id).count(),
+                "src": comment_like_src,
+            },
+        })
+    
+    likes = Like.objects.filter(object__in=aliases).order_by("-published")[:5]
+    total_likes_count = Like.objects.filter(object__in=aliases).count()
+    like_src = []
+    for like in likes:
+        like_src.append({
+            "type": "like",
+            "author": build_author_payload(like.author),
+            "published": like.published.isoformat() if like.published else "",
+            "id": like.id,
+            "object": like.object,
+        })
+    
+    image_href = entry.image_href
+    image_payload = None
+    if image_href:
+        image_url = _absolute_url(request, image_href)
+        if image_url:
+            image_payload = {"type": "Image", "url": image_url}
+    
+    entry_data = {
+        "type": "entry",
+        "title": entry.title,
+        "id": entry_id,
+        "web": entry_web_url,
+        "description": entry.description or "",
+        "contentType": entry.content_type,
+        "content": entry.content,
+        "author": build_author_payload(author),
+        "comments": {
+            "type": "comments",
+            "web": entry_web_url,
+            "id": f"{entry_id}/comments",
+            "page_number": 1,
+            "size": 5,
+            "count": total_comments_count,
+            "src": comment_src,
+        },
+        "likes": {
+            "type": "likes",
+            "web": entry_web_url,
+            "id": f"{entry_id}/likes",
+            "page_number": 1,
+            "size": 5,
+            "count": total_likes_count,
+            "src": like_src,
+        },
+        "published": entry.published_at.isoformat() if entry.published_at else "",
+        "visibility": entry.visibility,
+    }
+    
+    if entry.source:
+        entry_data["source"] = entry.source
+    if entry.origin:
+        entry_data["origin"] = entry.origin
+    if entry.summary:
+        entry_data["summary"] = entry.summary
+    if image_payload:
+        entry_data["image"] = image_payload
+    
+    return Response(entry_data)
