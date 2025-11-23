@@ -18,7 +18,6 @@ def normalize_inbound_author(data):
     if not data:
         return None
 
-    # Pick the most likely ID
     raw_author_id = (
         data.get("id")
         or data.get("fqid")
