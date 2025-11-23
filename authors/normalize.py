@@ -1,4 +1,3 @@
-
 from urllib.parse import urlparse
 
 # This code was revised using ChatGPT5, "how do I ensure the JSON other groups send will be compatiable with our current models?",Accessed 20-11-2025
@@ -23,6 +22,7 @@ def normalize_inbound_author(data):
         or data.get("fqid")
         or data.get("url")
         or data.get("web")
+        or data.get("profile")
         or (
             f"{data.get('host')}authors/{data.get('uuid')}"
             if data.get("uuid") and data.get("host")
@@ -61,11 +61,12 @@ def normalize_inbound_author(data):
         "profileImage": (
             data.get("profileImage")
             or data.get("profile_image")
+            or data.get("profile_picture")
             or data.get("image")
             or ""
         ),
         "github": data.get("github") or "",
-        "bio": data.get("bio") or data.get("about") or "",
+        "bio": data.get("bio") or data.get("about") or data.get("description") or "",
     }
 
 
@@ -75,16 +76,16 @@ def normalize_inbound_post(data):
     )
 
     return {
-        "id": data.get("id") or data.get("url") or data.get("fqid") or data.get("source") or data.get("origin"),
+        "id": data.get("id") or data.get("url") or data.get("fqid") or data.get("web") or data.get("source") or data.get("origin"),
         "title": data.get("title") or data.get("summary") or "Untitled",
         "content": data.get("content") or data.get("text") or data.get("comment") or "",
         "contentType": data.get("contentType") or data.get("content_type") or data.get("content-type") or "text/plain",
         "description": data.get("description", ""),
         "summary": data.get("summary") or data.get("description") or "",
         "visibility": data.get("visibility", "PUBLIC"),
-        "published": data.get("published") or data.get("date") or data.get("updated"),
-        "origin": data.get("origin") or data.get("id") or data.get("fqid") or data.get("url") or data.get("source"),
-        "source": data.get("source") or data.get("id") or data.get("fqid") or data.get("url") or data.get("origin"),
+        "published": data.get("published") or data.get("date") or data.get("updated") or data.get("created"),
+        "origin": data.get("origin") or data.get("id") or data.get("fqid") or data.get("url") or data.get("web") or data.get("source"),
+        "source": data.get("source") or data.get("id") or data.get("fqid") or data.get("url") or data.get("web") or data.get("origin"),
         "image": data.get("image") or data.get("image_url") or None,
         "author": author,
     }
