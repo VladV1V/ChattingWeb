@@ -10,7 +10,6 @@ from django.contrib.auth.forms import UserCreationForm
 from requests.auth import HTTPBasicAuth
 
 from entries.models import Entry
-from .management.commands.sync_author_with_remote import sync_author_with_remote
 from .models import Author
 from social import services as follow_svc
 from social.models import Follow
@@ -122,6 +121,55 @@ def pending_approval(request):
 @login_required
 def find_remote_author_page(request):
     return render(request, 'authors/find_remote.html')
+
+def sync_author_with_remote(author):
+
+    host = author.host
+    if not host:
+        return False
+
+    remote_node = get_remote_node_for_url(host)
+    if not remote_node:
+        # We don't know this node, can't update.
+        return False
+
+    # Prepare the URL
+    # If the author.url is the ID, use that.
+    target_url = author.url
+
+    try:
+        # ATTEMPT 1: Authenticated Request
+        response = requests.get(
+            target_url,
+            auth=HTTPBasicAuth(remote_node.username, remote_node.password),
+            headers={'Accept': 'application/json'},
+            timeout=5  # Short timeout so page loads don't hang forever
+        )
+
+        # ATTEMPT 2: Anonymous Retry for nodes which dont require auth
+        if response.status_code == 403:
+            response = requests.get(
+                target_url,
+                headers={'Accept': 'application/json'},
+                timeout=5
+            )
+
+        if response.status_code == 200:
+            data = response.json()
+
+            author.display_name = data.get('displayName', author.display_name)
+            author.github = data.get('github', author.github)
+            author.profile_image = data.get('profileImage', author.profile_image)
+            author.bio = data.get('bio', author.bio)
+
+            author.save()
+            return True
+
+    except Exception as e:
+        print(f"Failed to sync remote author {author.display_name}: {e}")
+        return False
+
+    return False
 
 # Fetch and display a remote author's profile if succeeded
 @login_required
