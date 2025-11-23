@@ -377,7 +377,11 @@ def _handle_inbox_like(target_author, data):
 
 
 def _handle_inbox_delete(target_author, data):
-    target_id = data.get("object") or data.get("id")
+    target_obj = data.get("object") or data.get("id")
+    if isinstance(target_obj, dict):
+        target_id = target_obj.get("id") or target_obj.get("url")
+    else:
+        target_id = target_obj
     if not target_id:
         raise ValueError("Delete payload missing 'object' or 'id'")
     entry = Entry.objects.filter(fqid=target_id).first()
