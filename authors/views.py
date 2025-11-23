@@ -165,7 +165,6 @@ def fetch_remote_author(request):
                 messages.error(request, 'Invalid author UUID in URL')
                 return redirect('authors:find_remote_author_page')
 
-            # Save or Update the Author
             try:
                 defaults = {
                     "display_name": author_data.get('displayName', 'Unknown'),
@@ -176,13 +175,11 @@ def fetch_remote_author(request):
                     "bio": author_data.get('bio', ''),
                 }
 
-                # 'update_or_create' handles the "try get, except does not exist create" logic automatically
                 author, created = Author.objects.update_or_create(
                     id=author_uuid,
                     defaults=defaults
                 )
 
-                # If it was created, ensure user is None (since it's remote)
                 if created:
                     author.user = None
                     author.save()
@@ -192,36 +189,23 @@ def fetch_remote_author(request):
                 return redirect('authors:author_profile', author_id=author.id)
 
             except Exception as e:
-                import traceback
-                traceback.print_exc()
-                messages.error(request, f'Error saving author to DB: {str(e)}')
+                messages.error(request, f'Error saving author to database: {str(e)}')
                 return redirect('authors:find_remote_author_page')
 
         else:
-            print("\n" + "!" * 50)
-            print(f"Remote Node returned {response.status_code}")
-            print(f"Target URL: {remote_url}")
-            print(f"Using Creds: {remote_node.username} / {remote_node.password}")
+            # Limit error message length to avoid UI clutter
+            error_detail = response.text[:300]
+            if len(response.text) > 300:
+                error_detail += "..."
 
-            # Print headers to ensure Authorization is present
-            print(f"Sent Headers: {response.request.headers}")
-
-            # Print response body to see the specific error message from them
-            print(f"Remote Response Body:\n{response.text}")
-            print("!" * 50 + "\n")
-
-            messages.error(request,
-                           f'Could not fetch author. Status: {response.status_code}. Check server console for details.')
+            # Display the status code AND the server's explanation in the UI
+            messages.error(request, f"Could not fetch author (Status {response.status_code}): {error_detail}")
             return redirect('authors:find_remote_author_page')
 
     except requests.exceptions.RequestException as e:
-        # Note: We CANNOT access 'response' here because the connection failed entirely
-        print(f"\nNETWORK ERROR: {e}\n")
         messages.error(request, f'Network connection failed: {str(e)}')
         return redirect('authors:find_remote_author_page')
+
     except Exception as e:
-        import traceback
-        traceback.print_exc()
         messages.error(request, f'Unexpected Error: {str(e)}')
         return redirect('authors:find_remote_author_page')
-
