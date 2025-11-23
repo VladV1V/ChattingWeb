@@ -210,7 +210,7 @@ def entry_delete(request, author_id, entry_id):
         entry.save()
 
         print('[debug]: notifying nodes')
-        notify_all_nodes_of_deletion(entry)
+        push_entries_to_nodes(entry)
 
         return HttpResponseRedirect("/")
 
