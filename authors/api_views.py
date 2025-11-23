@@ -17,7 +17,7 @@ from rest_framework.response import Response
 from rest_framework import status
 from drf_spectacular.utils import extend_schema, OpenApiParameter, OpenApiTypes, OpenApiExample, OpenApiResponse
 from authors.models import RemoteNode, Author
-from authors.normalize import normalize_inbound_post, normalize_inbound_author
+from authors.normalize import normalize_inbound_post, normalize_inbound_author, canonical_url
 from entries.models import Entry
 from social.models import Comment, Like, Follow
 from authors.utils import build_author_payload, get_author_api_root, get_frontend_root
@@ -542,24 +542,26 @@ def _handle_inbox_follow(target_author, data):
 
 def _get_or_create_remote_author(author_data):
     author_data = normalize_inbound_author(author_data)
-
     if not author_data or not author_data.get("id"):
         return None
+
+    canonical = canonical_url(author_data["id"])
 
     defaults = {
         "display_name": author_data["displayName"],
         "host": author_data["host"],
-        "url": author_data["url"],
+        "url": canonical,
         "github": author_data["github"],
         "profile_image": author_data["profileImage"],
         "bio": author_data["bio"],
     }
 
     author, _ = Author.objects.update_or_create(
-        url=author_data["id"],
+        url=canonical,
         defaults=defaults,
     )
     return author
+
 
 
 
