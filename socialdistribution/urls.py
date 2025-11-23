@@ -85,7 +85,7 @@ urlpatterns = [
     path("api/authors/<uuid:author_id>/follow-requests/<int:request_id>/deny/", api_deny_follow, name="api-deny-follow"),
     path("api/authors/<uuid:target_id>/follow_toggle/", api_follow_toggle, name="api-follow-toggle"),
     path('api/authors/<uuid:author_id>/posts/', author_api_views.author_posts_api, name='author_posts_api'),
-    path('api/authors/<uuid:author_id>', api_views.author_api_detail, name='api-author-detail'),
+    path('api/authors/<uuid:author_id>/', api_views.author_api_detail, name='api-author-detail'),
     path('api/authors/<uuid:author_id>/inbox', api_views.inbox_view, name='api-author-inbox'),
 
     path('api/authors/', api_views.authors_list_api, name='api-authors-list'),
