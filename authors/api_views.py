@@ -210,7 +210,12 @@ def store_entry_payload(data):
     author_data = data["author"]
     remote_author = _get_or_create_remote_author(author_data)
     visibility = data.get("visibility", "PUBLIC")
-    is_deleted = str(visibility).upper() == "DELETED"
+    is_deleted = (
+        str(visibility).upper() == "DELETED"
+        or bool(data.get("deleted"))
+        or bool(data.get("isDeleted"))
+        or str(data.get("status", "")).lower() == "deleted"
+    )
     title = data.get("title") or data.get("summary") or "Untitled Entry"
     defaults = {
         "author": remote_author,
@@ -419,6 +424,9 @@ def _handle_inbox_delete(target_author, data):
             | Q(fqid__endswith=target_id)
             | Q(source__endswith=target_id)
             | Q(origin__endswith=target_id)
+            | Q(fqid__icontains=str(target_id))
+            | Q(source__icontains=str(target_id))
+            | Q(origin__icontains=str(target_id))
         )
         .order_by("-updated_at")
         .first()
