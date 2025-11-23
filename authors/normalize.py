@@ -21,6 +21,7 @@ def normalize_inbound_author(data):
     # Pick the most likely ID
     raw_author_id = (
         data.get("id")
+        or data.get("fqid")
         or data.get("url")
         or data.get("web")
         or (
@@ -45,7 +46,7 @@ def normalize_inbound_author(data):
         host = host.rstrip("/") + "/" if host else ""
 
     # Display URL should also be canonicalized
-    author_url = canonical_url(data.get("url") or data.get("id") or author_id)
+    author_url = canonical_url(data.get("url") or data.get("id") or data.get("web") or author_id)
 
     return {
         "id": author_id,
@@ -53,12 +54,14 @@ def normalize_inbound_author(data):
         "host": host,
         "displayName": (
             data.get("displayName")
+            or data.get("display_name")
             or data.get("username")
             or data.get("name")
             or "Unknown"
         ),
         "profileImage": (
             data.get("profileImage")
+            or data.get("profile_image")
             or data.get("image")
             or ""
         ),
@@ -69,20 +72,20 @@ def normalize_inbound_author(data):
 
 def normalize_inbound_post(data):
     author = normalize_inbound_author(
-        data.get("author") or data.get("actor") or {}
+        data.get("author") or data.get("actor") or data.get("owner") or {}
     )
 
     return {
-        "id": data.get("id") or data.get("url"),
+        "id": data.get("id") or data.get("url") or data.get("fqid") or data.get("source") or data.get("origin"),
         "title": data.get("title") or data.get("summary") or "Untitled",
-        "content": data.get("content") or data.get("text") or "",
-        "contentType": data.get("contentType") or data.get("content_type") or "text/plain",
+        "content": data.get("content") or data.get("text") or data.get("comment") or "",
+        "contentType": data.get("contentType") or data.get("content_type") or data.get("content-type") or "text/plain",
         "description": data.get("description", ""),
-        "summary": data.get("summary") or "",
+        "summary": data.get("summary") or data.get("description") or "",
         "visibility": data.get("visibility", "PUBLIC"),
-        "published": data.get("published") or data.get("date"),
-        "origin": data.get("origin") or data.get("id"),
-        "source": data.get("source") or data.get("id"),
-        "image": data.get("image") or None,
+        "published": data.get("published") or data.get("date") or data.get("updated"),
+        "origin": data.get("origin") or data.get("id") or data.get("fqid") or data.get("url") or data.get("source"),
+        "source": data.get("source") or data.get("id") or data.get("fqid") or data.get("url") or data.get("origin"),
+        "image": data.get("image") or data.get("image_url") or None,
         "author": author,
     }
