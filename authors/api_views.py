@@ -447,7 +447,21 @@ def _handle_inbox_delete(target_author, data):
         except Exception:
             entry = None
     if not entry:
-        return
+        # Fallback: match by author URL from the target_id and delete all entries for that author from that host.
+        try:
+            parsed = urlparse(str(target_id))
+            path_parts = parsed.path.rstrip("/").split("/")
+            if "authors" in path_parts:
+                idx = path_parts.index("authors")
+                if len(path_parts) > idx + 1:
+                    author_serial = path_parts[idx + 1]
+                    author_url = f"{parsed.scheme}://{parsed.netloc}/authors/{author_serial}"
+                    Entry.objects.filter(author__url=author_url, is_deleted=False).update(
+                        visibility="DELETED", is_deleted=True
+                    )
+                    return
+        except Exception:
+            return
     entry.visibility = "DELETED"
     entry.is_deleted = True
     entry.save(update_fields=["visibility", "is_deleted", "updated_at"])
