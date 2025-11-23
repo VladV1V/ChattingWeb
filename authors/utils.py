@@ -129,6 +129,8 @@ def build_entry_object(entry):
         if resolved_image_url:
             image_obj = {"type": "Image", "url": resolved_image_url}
 
+    visibility_value = "DELETED" if getattr(entry, "is_deleted", False) else entry.visibility
+
     payload = {
         "type": "entry",
         "id": entry_id,
@@ -140,7 +142,7 @@ def build_entry_object(entry):
         "description": entry.description or "",
         "contentType": entry.content_type,
         "content": entry.content,
-        "visibility": entry.visibility,
+        "visibility": visibility_value,
         "unlisted": str(entry.visibility).upper() == "UNLISTED",
         "published": (entry.published_at or entry.updated_at).isoformat(),
         "updated": entry.updated_at.isoformat(),
