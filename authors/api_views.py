@@ -17,6 +17,7 @@ from rest_framework.response import Response
 from rest_framework import status
 from drf_spectacular.utils import extend_schema, OpenApiParameter, OpenApiTypes, OpenApiExample, OpenApiResponse
 from authors.models import RemoteNode, Author
+from normalize import normalize_inbound_post, normalize_inbound_author
 from entries.models import Entry
 from social.models import Comment, Like, Follow
 from authors.utils import build_author_payload, get_author_api_root, get_frontend_root
@@ -173,7 +174,8 @@ def _handle_inbox_unlike(target_author, data):
     if not author_data:
         raise ValueError("Unlike missing 'author' field")
 
-    remote_author = _get_or_create_remote_author(author_data)
+    normalized_author = normalize_inbound_author(author_data)
+    remote_author = _get_or_create_remote_author(normalized_author)
 
     # 2. Get the object URL (what they liked before)
     object_url = data.get("object")
@@ -191,7 +193,7 @@ def _handle_inbox_unfollow(target_author, data):
     if not actor_data:
         raise ValueError("Unfollow missing 'actor' field")
 
-    remote_actor = _get_or_create_remote_author(actor_data)
+    remote_actor = _get_or_create_remote_author(normalize_inbound_author(actor_data))
 
     Follow.objects.filter(
         from_author=remote_actor,
@@ -210,7 +212,8 @@ def _extract_image_url(data):
 def store_entry_payload(data):
     entry_id = data["id"]
     author_data = data["author"]
-    remote_author = _get_or_create_remote_author(author_data)
+    normalized_author = normalize_inbound_author(author_data)
+    remote_author = _get_or_create_remote_author(normalized_author)
     visibility = data.get("visibility", "PUBLIC")
     is_deleted = (
         str(visibility).upper() == "DELETED"
@@ -326,12 +329,14 @@ def author_post_likes(request, author_id, post_id):
 
 
 def _handle_inbox_entry(target_author, data):
-    store_entry_payload(data)
+    normalized = normalize_inbound_post(data)
+    store_entry_payload(normalized)
 
 
 def _handle_inbox_comment(target_author, data):
     author_data = data["author"]
-    remote_author = _get_or_create_remote_author(author_data)
+    normalized_author = normalize_inbound_author(author_data)
+    remote_author = _get_or_create_remote_author(normalized_author)
 
     entry_fqid = data.get("entry") or data.get("object")
 
@@ -341,7 +346,7 @@ def _handle_inbox_comment(target_author, data):
         id=data["id"],
         defaults={
             "author": remote_author,
-            "author_fqid": author_data["id"],
+            "author_fqid": normalized_author["id"],
             "comment": data.get("comment", ""),
             "content_type": data.get("contentType", "text/plain"),
             "published": published_dt,
@@ -355,7 +360,8 @@ def _handle_inbox_like(target_author, data):
     author_data = data.get("author") or data.get("actor")
     if not author_data:
         raise ValueError("Like missing 'actor' or 'author'")
-    remote_author = _get_or_create_remote_author(author_data)
+    normalized_author = normalize_inbound_author(author_data)
+    remote_author = _get_or_create_remote_author(normalized_author)
 
     object_fqid = data.get("object")
 
@@ -371,7 +377,7 @@ def _handle_inbox_like(target_author, data):
         id=like_id,
         defaults={
             "author": remote_author,
-            "author_fqid": author_data.get("id", author_data.get("url", "")),
+            "author_fqid": normalized_author["id"],
             "published": published_dt,
             "object": object_fqid, 
         },
@@ -471,7 +477,8 @@ def _handle_inbox_delete(target_author, data):
 
 
 def _handle_inbox_follow(target_author, data):
-    actor = _get_or_create_remote_author(data["actor"])
+    normalized_actor = normalize_inbound_author(data["actor"])
+    actor = _get_or_create_remote_author(normalized_actor)
     Follow.objects.update_or_create(
         from_author=actor,
         to_author=target_author,
@@ -479,38 +486,29 @@ def _handle_inbox_follow(target_author, data):
     )
 
 
+
+
 def _get_or_create_remote_author(author_data):
-    author_id = author_data.get("id")
+    author_data = normalize_inbound_author(author_data)
 
-    if not author_id and author_data.get("uuid") and author_data.get("host"):
-        # Fallback for Model B if 'id' is missing but uuid exists
-        author_id = f"{author_data['host']}authors/{author_data['uuid']}"
-
-    if not author_id:
-        # If we still don't have an ID, we can't save it.
-        # Log this error in production
+    if not author_data or not author_data.get("id"):
         return None
 
-    host = author_data.get("host")
-    if not host:
-        try:
-            parsed = urlparse(author_id)
-            host = f"{parsed.scheme}://{parsed.netloc}/"
-        except:
-            host = ""
-
-    url_val = author_data.get("url") or author_data.get("web") or author_id
-
     defaults = {
-        "display_name": author_data.get("displayName", "Unknown"),
-        "host": host,
-        "url": url_val,
-        "github": author_data.get("github", ""),
-        "profile_image": author_data.get("profileImage", ""),
-        "bio": author_data.get("bio", ""),
+        "display_name": author_data["displayName"],
+        "host": author_data["host"],
+        "url": author_data["url"],
+        "github": author_data["github"],
+        "profile_image": author_data["profileImage"],
+        "bio": author_data["bio"],
     }
-    author, _ = Author.objects.update_or_create(url=author_id, defaults=defaults)
+
+    author, _ = Author.objects.update_or_create(
+        url=author_data["id"],
+        defaults=defaults,
+    )
     return author
+
 
 
 def sync_author_entries(author):

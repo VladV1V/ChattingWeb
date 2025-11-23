@@ -10,16 +10,6 @@ from .constants import (
     DEFAULT_CONTENT_TYPE,
 )
 
-
-def _last_segment_from_fqid(fqid: str) -> str:
-    """
-    Given an author FQID like: https://node/api/authors/<serial>[/]
-    return '<serial>'.
-    """
-    path = urlparse(fqid).path.rstrip("/")
-    return path.split("/")[-1]
-
-
 class Entry(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     author = models.ForeignKey(

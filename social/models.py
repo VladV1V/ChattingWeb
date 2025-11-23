@@ -2,7 +2,6 @@ from django.db import models
 from authors.models import Author
 from entries.constants import VISIBILITY_CHOICES
 
-# TODO: implement APIs using current models
 
 class Comment(models.Model):
     id = models.URLField(primary_key=True, max_length=512)

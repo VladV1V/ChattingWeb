@@ -10,8 +10,8 @@ from .models import Author, RemoteNode
 class AuthorAdmin(admin.ModelAdmin):
     list_display = ('display_name', 'user', 'is_approved', 'host', 'url')
     search_fields = ('display_name', 'user__username')
-    list_filter = ('host', 'is_approved')  # ADD is_approved to filter
-    list_editable = ('is_approved',)  # ADD THIS to approve quickly
+    list_filter = ('host', 'is_approved')
+    list_editable = ('is_approved',) 
     
     actions = ['approve_authors', 'unapprove_authors']  # Bulk actions
     
