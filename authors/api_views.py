@@ -263,6 +263,7 @@ def _entry_aliases(entry, request):
 
 
 @extend_schema(
+    exclude=True,
     summary="List comments for a post",
     tags=["Comments"],
     parameters=[
@@ -653,7 +654,6 @@ def sync_author_entries(author):
         print(f"Sync error for {author.display_name}: {e}")
 
 @extend_schema(
-    exclude=True,
     summary="List posts for an author",
     tags=["Posts"],
     parameters=[OpenApiParameter("author_id", OpenApiTypes.STR, OpenApiParameter.PATH)],

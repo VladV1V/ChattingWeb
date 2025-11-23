@@ -23,6 +23,7 @@ def ping(request):
 
 
 @extend_schema(
+    exclude=True,
     summary="Create a comment",
     tags=["Comments"],
     parameters=[
