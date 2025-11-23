@@ -197,7 +197,6 @@ def entry_edit(request, author_id, entry_id):
 
 @login_required
 def entry_delete(request, author_id, entry_id):
-    print('[debug]: deleting entry')
     author = get_author_or_404(author_id)
     entry = get_object_or_404(Entry, id=entry_id, author=author)
 
@@ -209,7 +208,6 @@ def entry_delete(request, author_id, entry_id):
         entry.visibility = DELETED
         entry.save()
 
-        print('[debug]: notifying nodes')
         push_entries_to_nodes(entry)
 
         return HttpResponseRedirect("/")
