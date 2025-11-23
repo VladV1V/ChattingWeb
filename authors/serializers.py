@@ -1,6 +1,11 @@
 from rest_framework import serializers
 
 
+'''The following fix for default profile image is revised from: Open AI ChatGPT5, https://chatgpt.com/, "default profile image fix", 23-Nov-2025'''
+'''Comments are modified from VSCode Copilot suggestions.'''
+# The default profile image URL to use if none is provided:
+default_profile_img = "/static/authors/images/profile_img.png"
+
 class RemoteAuthorSerializer(serializers.Serializer):
     type = serializers.CharField()
     id = serializers.CharField()
@@ -10,6 +15,18 @@ class RemoteAuthorSerializer(serializers.Serializer):
     github = serializers.CharField(allow_blank=True, required=False)
     profileImage = serializers.CharField(allow_blank=True, required=False)
     bio = serializers.CharField(allow_blank=True, required=False)
+
+    # Override to_representation to set default profile image if none is provided
+    def to_representation(self, instance):
+        # Get the original representation
+        data = super().to_representation(instance)
+
+        # Check if profileImage is missing or empty, and set default if so
+        profile = data.get("profileImage", None)
+        if not profile:  
+            data["profileImage"] = default_profile_img
+
+        return data
 
 
 class RemoteCommentSerializer(serializers.Serializer):

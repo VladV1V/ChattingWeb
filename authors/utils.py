@@ -196,6 +196,10 @@ def build_follow_object(follow, summary):
     }
 
 
+
+# The default profile image for authors is defined below
+default_profile_img = "/static/authors/images/profile_img.png"
+
 def build_author_payload(author):
     api_root = get_author_api_root(author)
     author_id = author.url or (f"{api_root}/authors/{author.id}" if api_root else str(author.id))
@@ -208,6 +212,13 @@ def build_author_payload(author):
         else:
             web = author_id.replace("/api/", "/")
     host_field = f"{api_root}/" if api_root else ""
+
+    #The following code revision is from OpenAI ChatGPT5, https://chatgpt.com/, "default profile image fix", 23-Nov-2025
+    #If an author does not have a profile image, the default profile image is used.
+    profile_img = author.profile_image
+    if not profile_img:
+        profile_img = default_profile_img
+
     return {
         "type": "author",
         "id": author_id,
@@ -216,6 +227,6 @@ def build_author_payload(author):
         "url": author_id,
         "web": web,
         "github": author.github or "",
-        "profileImage": author.profile_image or "",
+        "profileImage": profile_img,
     }
 
