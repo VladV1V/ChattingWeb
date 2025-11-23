@@ -435,6 +435,15 @@ def _handle_inbox_delete(target_author, data):
         try:
             last_segment = urlparse(str(target_id)).path.rstrip("/").split("/")[-1]
             entry = Entry.objects.filter(id=last_segment).first()
+            if not entry and last_segment:
+                updated = Entry.objects.filter(
+                    Q(fqid__icontains=last_segment)
+                    | Q(source__icontains=last_segment)
+                    | Q(origin__icontains=last_segment)
+                )
+                if updated.exists():
+                    updated.update(visibility="DELETED", is_deleted=True)
+                    return
         except Exception:
             entry = None
     if not entry:
