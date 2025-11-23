@@ -68,6 +68,8 @@ def authenticate_remote_node(request):
 @permission_classes([AllowAny])
 @authentication_classes([])
 def author_api_detail(request, author_id):
+    if not authenticate_remote_node(request):
+        return Response({"error": "Unauthorized"}, status=status.HTTP_401_UNAUTHORIZED)
     # Public GET: no basic-auth required for retrieving an author profile.
     author = get_object_or_404(Author, id=author_id)
     author_data = {
@@ -93,6 +95,8 @@ def author_api_detail(request, author_id):
 @permission_classes([AllowAny])
 @authentication_classes([])
 def authors_list_api(request):
+    if not authenticate_remote_node(request):
+        return Response({"error": "Unauthorized"}, status=status.HTTP_401_UNAUTHORIZED)
     # Public GET: list local authors on this node (no basic-auth required).
     authors = Author.objects.filter(user__isnull=False).order_by('display_name')
 
