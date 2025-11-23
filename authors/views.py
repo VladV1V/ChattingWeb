@@ -42,6 +42,10 @@ def edit_profile(request, author_id):
 def profile_view(request, author_id):
     author = get_object_or_404(Author, id=author_id)
 
+    if author.user is None:
+        # We assume if user is None, it's a remote author
+        sync_author_with_remote(author)
+        
     # Get all entries by this author (including deleted ones)
     all_entries = Entry.objects.filter(author=author, is_deleted=False).order_by('-published_at')
 
