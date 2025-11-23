@@ -342,16 +342,3 @@ def push_entries_to_nodes(entry):
             inbox_url = _remote_inbox_for(remote_author)
             if inbox_url:
                 send_to_remote_inbox(inbox_url, payload)
-
-def notify_all_nodes_of_deletion(entry):
-    from authors.models import RemoteNode
-    from authors.utils import build_entry_object, send_to_remote_inbox
-
-    remote_nodes = RemoteNode.objects.filter(is_active=True)
-    
-    payload = build_entry_object(entry)
-    
-    for node in remote_nodes:
-        author_path = entry.author.url.split('/authors/')[-1]
-        inbox_url = f"{node.url.rstrip('/')}/authors/{author_path}/inbox"
-        send_to_remote_inbox(inbox_url, payload)
