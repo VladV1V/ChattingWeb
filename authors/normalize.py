@@ -3,10 +3,12 @@ from urllib.parse import urlparse
 
 
 # This code was revised using ChatGPT5, "how do I ensure the JSON other groups send will be compatiable with our current models?",Accessed 20-11-2025
+from urllib.parse import urlparse
+
 def normalize_inbound_author(data):
     if not data:
         return None
-
+    
     author_id = (
         data.get("id")
         or data.get("url")
@@ -18,6 +20,10 @@ def normalize_inbound_author(data):
         )
     )
 
+    if author_id:
+        author_id = author_id.rstrip("/") + "/"
+
+ 
     host = data.get("host")
     if not host and author_id:
         try:
@@ -25,15 +31,23 @@ def normalize_inbound_author(data):
             host = f"{p.scheme}://{p.netloc}/"
         except Exception:
             host = ""
+    else:
+        host = host.rstrip("/") + "/" if host else ""
+
+    author_url = data.get("url") or data.get("id") or author_id
+    if author_url:
+        author_url = author_url.rstrip("/") + "/"
 
     return {
         "id": author_id,
-        "url": data.get("url") or data.get("id") or author_id,
+        "url": author_url,
         "host": host,
-        "displayName": data.get("displayName")
+        "displayName": (
+            data.get("displayName")
             or data.get("username")
             or data.get("name")
-            or "Unknown",
+            or "Unknown"
+        ),
         "profileImage": (
             data.get("profileImage")
             or data.get("image")
@@ -42,6 +56,7 @@ def normalize_inbound_author(data):
         "github": data.get("github") or "",
         "bio": data.get("bio") or data.get("about") or "",
     }
+
 
 
 def normalize_inbound_post(data):
