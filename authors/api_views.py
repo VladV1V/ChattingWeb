@@ -385,23 +385,40 @@ def _handle_inbox_delete(target_author, data):
         target_id = target_obj
     if not target_id:
         raise ValueError("Delete payload missing 'object' or 'id'")
-    candidate_ids = {str(target_id)}
-    stripped = str(target_id).rstrip("/")
-    if stripped:
-        candidate_ids.add(stripped)
-        candidate_ids.add(f"{stripped}/")
-    try:
-        last_segment = urlparse(str(target_id)).path.rstrip("/").split("/")[-1]
-        if last_segment:
-            candidate_ids.add(last_segment)
-    except Exception:
-        pass
+    def _variants(raw):
+        if not raw:
+            return set()
+        s = str(raw).strip()
+        vals = {s}
+        vals.add(s.rstrip("/"))
+        vals.add(s.rstrip("/") + "/")
+        if "/posts/" in s:
+            vals.add(s.replace("/posts/", "/entries/"))
+        if "/entries/" in s:
+            vals.add(s.replace("/entries/", "/posts/"))
+        if "/api/" in s:
+            vals.add(s.replace("/api/", "/"))
+        if "/authors/" in s and "/api/authors/" not in s:
+            vals.add(s.replace("/authors/", "/api/authors/"))
+        if "/api/authors/" in s:
+            vals.add(s.replace("/api/authors/", "/authors/"))
+        try:
+            last_segment = urlparse(s).path.rstrip("/").split("/")[-1]
+            if last_segment:
+                vals.add(last_segment)
+        except Exception:
+            pass
+        return {v for v in vals if v}
+
+    candidate_ids = _variants(target_id)
     entry = (
         Entry.objects.filter(
             Q(fqid__in=candidate_ids)
             | Q(source__in=candidate_ids)
             | Q(origin__in=candidate_ids)
-            | Q(id__in=candidate_ids)
+            | Q(fqid__endswith=target_id)
+            | Q(source__endswith=target_id)
+            | Q(origin__endswith=target_id)
         )
         .order_by("-updated_at")
         .first()
