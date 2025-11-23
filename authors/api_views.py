@@ -432,6 +432,12 @@ def _handle_inbox_delete(target_author, data):
         .first()
     )
     if not entry:
+        try:
+            last_segment = urlparse(str(target_id)).path.rstrip("/").split("/")[-1]
+            entry = Entry.objects.filter(id=last_segment).first()
+        except Exception:
+            entry = None
+    if not entry:
         return
     entry.visibility = "DELETED"
     entry.is_deleted = True
