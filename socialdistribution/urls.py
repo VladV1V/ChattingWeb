@@ -89,7 +89,7 @@ urlpatterns = [
     path('api/authors/<uuid:author_id>/', api_views.author_api_detail, name='api-author-detail'),
 
     # Inbox API
-    path('api/authors/<uuid:author_id>/inbox', api_views.inbox_view, name='api-author-inbox'),
+    path('api/authors/<uuid:author_id>/inbox/', api_views.inbox_view, name='api-author-inbox'),
 
     # Entries API
     path('api/authors/<uuid:author_id>/entries/', author_api_views.author_posts_api, name='author_entries_api'),
