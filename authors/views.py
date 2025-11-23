@@ -227,9 +227,9 @@ def fetch_remote_author(request):
 
             try:
                 uuid.UUID(author_uuid)
+                derived_uuid = author_uuid
             except ValueError:
-                messages.error(request, 'Invalid author UUID in URL')
-                return redirect('authors:find_remote_author_page')
+                derived_uuid = str(uuid.uuid5(uuid.NAMESPACE_URL, remote_url.rstrip('/')))
 
             try:
                 defaults = {
@@ -242,7 +242,7 @@ def fetch_remote_author(request):
                 }
 
                 author, created = Author.objects.update_or_create(
-                    id=author_uuid,
+                    id=derived_uuid,
                     defaults=defaults
                 )
 
