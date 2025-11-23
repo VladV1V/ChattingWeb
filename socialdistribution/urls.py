@@ -98,6 +98,7 @@ urlpatterns = [
     # Comments API
     path("api/authors/<uuid:author_serial>/entries/<uuid:entry_serial>/comments", api_views.author_entry_comments, name="api-author-entry-comments"),
 
+    # Likes API
 ]
 urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
 

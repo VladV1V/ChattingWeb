@@ -59,7 +59,7 @@ def authenticate_remote_node(request):
 
 # Return author as Json
 @extend_schema(
-    summary="Retrieve author profile",
+    summary="Retrieve author profile, need HTTPBasicAuth",
     tags=["Authors"],
     parameters=[OpenApiParameter("author_id", OpenApiTypes.STR, OpenApiParameter.PATH)],
     responses={200: RemoteAuthorSerializer, 401: OpenApiResponse(description="Unauthorized"), 404: OpenApiResponse(description="Not found")},
@@ -653,6 +653,7 @@ def sync_author_entries(author):
         print(f"Sync error for {author.display_name}: {e}")
 
 @extend_schema(
+    exclude=True,
     summary="List posts for an author",
     tags=["Posts"],
     parameters=[OpenApiParameter("author_id", OpenApiTypes.STR, OpenApiParameter.PATH)],

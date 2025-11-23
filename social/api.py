@@ -169,6 +169,7 @@ def api_create_comment_like(request, comment_fqid):
 
 
 @extend_schema(
+    exclude=True,
     summary="Send follow request",
     tags=["Follows"],
     parameters=[
