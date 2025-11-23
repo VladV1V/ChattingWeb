@@ -168,7 +168,6 @@ def sync_author_with_remote(author):
             return True
 
     except Exception as e:
-        print(f"Failed to sync remote author {author.display_name}: {e}")
         return False
 
     return False
@@ -209,7 +208,6 @@ def fetch_remote_author(request):
         # If they reject our auth (403), but the node allows public reads,
         # we try again without sending any credentials.
         if response.status_code == 403:
-            print(f"403 Received. Retrying anonymously for {remote_url}...")
             response = requests.get(
                 remote_url,
                 # No auth=... here
