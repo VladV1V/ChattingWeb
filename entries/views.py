@@ -236,7 +236,7 @@ def stream(request):
             visibility__in=[PUBLIC, FRIENDS, UNLISTED],
         )
 
-
+    # Updated ordering: prioritize `-updated_at` and then `-published_at`
     visible = visible.order_by("-updated_at", "-published_at")[:50]
     return render(request, "entries/stream.html", {"entries": visible})
 
