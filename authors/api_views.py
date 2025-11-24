@@ -9,6 +9,7 @@ from django.conf import settings
 from django.db.models import Q
 import json
 import base64
+from django.core.files.base import ContentFile
 
 from requests.auth import HTTPBasicAuth
 from rest_framework.decorators import api_view, permission_classes, authentication_classes
@@ -119,6 +120,26 @@ def authors_list_api(request):
         })
 
     return Response({"type": "authors", "authors": items})
+
+
+
+def save_base64_image_to_entry(entry, content, content_type):
+    if not content_type or "base64" not in content_type:
+        return None
+
+    try:
+        mime = content_type.split(";")[0]      
+        ext = mime.split("/")[-1]              
+
+        image_data = base64.b64decode(content)
+        filename = f"{uuid.uuid4()}.{ext}"
+
+        
+        entry.image.save(filename, ContentFile(image_data), save=False)
+
+        return entry.image.url
+    except Exception as e:
+        return None
 
 
 # Posts handling from remote
@@ -250,6 +271,11 @@ def store_entry_payload(data):
         "origin": data.get("origin", entry_id),
     }
     image_url = _extract_image_url(data)
+    if not image_url and "base64" in data.get("contentType", ""):
+        temp_entry = Entry()
+        decoded_url = save_base64_image_to_entry(temp_entry, data.get("content"), data.get("contentType"))
+        if decoded_url:
+            image_url = decoded_url
     if image_url:
         defaults["remote_image_url"] = image_url
     entry, created = Entry.objects.get_or_create(fqid=entry_id, defaults=defaults)
