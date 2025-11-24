@@ -628,6 +628,7 @@ def _get_or_create_remote_author(author_data):
         return None
 
     canonical = canonical_url(author_data["id"])
+    print(f"url is fine")
 
     defaults = {
         "id": canonical.split('/')[-1],
@@ -638,6 +639,7 @@ def _get_or_create_remote_author(author_data):
         "profile_image": author_data["profileImage"],
         "bio": author_data["bio"],
     }
+    print(f"default is fine")
 
     author, _ = Author.objects.update_or_create(
         url=canonical,
