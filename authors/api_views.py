@@ -257,13 +257,16 @@ def store_entry_payload(data):
         or bool(data.get("isDeleted"))
         or str(data.get("status", "")).lower() == "deleted"
     )
-    title = data.get("title") or data.get("summary") or "Untitled Entry"
+    raw_content = data.get("content", "")
+    if "base64" in data.get("contentType", ""):
+        raw_content = ""
+        title = data.get("title") or data.get("summary") or "Untitled Entry"
     defaults = {
         "author": remote_author,
         "title": title,
         "summary": data.get("summary", title),
         "description": data.get("description", ""),
-        "content": data.get("content", ""),
+        "content": raw_content,
         "content_type": data.get("contentType", "text/plain"),
         "visibility": visibility,
         "is_deleted": is_deleted,
