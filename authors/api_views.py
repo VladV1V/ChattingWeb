@@ -669,6 +669,7 @@ def sync_author_entries(author):
         return
 
     base_url = f"{host.rstrip('/')}/authors/{author.id}/entries/"
+    print(author.id)
 
     try:
         # Authenticated

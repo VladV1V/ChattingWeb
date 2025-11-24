@@ -14,9 +14,9 @@ def normalize_inbound_author(data):
         return None
 
     raw_author_id = (
-        data.get("web")              
+        data.get("id")              
         or data.get("url")
-        or data.get("id")            
+        or data.get("web")            
         or data.get("fqid")
         or data.get("profile")
         or (
