@@ -658,6 +658,7 @@ def sync_author_entries(author):
         headers={'Accept': 'application/json'},
         timeout=5
     )
+    print(base_url)
 
     # Anonymous Retry
     if response.status_code == 403:
