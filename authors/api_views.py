@@ -628,7 +628,7 @@ def _get_or_create_remote_author(author_data):
         return None
 
     canonical = canonical_url(author_data["id"])
-    print(f"url is fine")
+    author_uuid = canonical.rstrip("/").split("/")[-1]
 
 
     defaults = {
@@ -640,12 +640,24 @@ def _get_or_create_remote_author(author_data):
         "bio": author_data["bio"],
     }
     print(f"default is fine")
+    string_uuid = True
+    try:
+        if uuid.UUID(author_uuid):
+            string_uuid == True
+    except ValueError:
+        string_uuid == False
+    if string_uuid:
+        author, _ = Author.objects.update_or_create(
+            id=author_uuid,
+            defaults=defaults,
+        )
+    else:
+        if string_uuid == False:
+            author, _ = Author.objects.update_or_create(
+            url=canonical,
+            defaults=defaults,
+        )
 
-    author, _ = Author.objects.update_or_create(
-        url=canonical,
-        defaults=defaults,
-    )
-    print(f"DEBUG GET_REMOTE_AUTHOR: Author found/created: {author.id}")
     return author
 
 
