@@ -257,6 +257,7 @@ def store_entry_payload(data):
         or bool(data.get("isDeleted"))
         or str(data.get("status", "")).lower() == "deleted"
     )
+    title = data.get("title") or data.get("summary") or "Untitled Entry"
     raw_content = data.get("content", "")
     if "base64" in data.get("contentType", ""):
         raw_content = ""
