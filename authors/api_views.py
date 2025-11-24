@@ -629,12 +629,13 @@ def _get_or_create_remote_author(author_data):
     canonical = canonical_url(author_data["id"])
     print(f"url is fine")
 
-    author_uuid = canonical.rstrip("/").split("/")[-1]
+    author_identifier = canonical.rstrip("/")
 
     try:
-        uuid.UUID(author_uuid)
+        uuid.UUID(canonical.rstrip("/").split("/")[-1])
+        author_identifier = canonical.rstrip("/").split("/")[-1]
     except ValueError:
-        print(f"ERROR: Invalid UUID extracted: {author_uuid}")
+        pass
         return None
 
     defaults = {
@@ -648,7 +649,7 @@ def _get_or_create_remote_author(author_data):
     print(f"default is fine")
 
     author, _ = Author.objects.update_or_create(
-        id=author_uuid,
+        id=author_identifier,
         defaults=defaults,
     )
     print(f"DEBUG GET_REMOTE_AUTHOR: Author found/created: {author.id}")
