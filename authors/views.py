@@ -48,8 +48,9 @@ def profile_view(request, author_id):
         sync_author_with_remote(author)
         sync_author_entries(author)
 
-    # Get all entries by this author (including deleted ones)
-    all_entries = Entry.objects.filter(author=author, is_deleted=False).order_by('-published_at')
+    # Get all entries by this author (including deleted ones) and order
+    # by both `-updated_at` and `-published_at` for proper sorting.
+    all_entries = Entry.objects.filter(author=author, is_deleted=False).order_by('-updated_at', '-published_at')
 
     is_remote_author = (author.user is None)
 
@@ -59,15 +60,14 @@ def profile_view(request, author_id):
         and hasattr(request.user, "author")
         and request.user.author.id == author.id
     ):
-        all_entries = all_entries
+        all_entries = all_entries  # No additional filtering here; it's already set
 
-    # Filter only entries the current user is allowed to see
+    # Filter entries the current user is allowed to see
     visible_posts = [
-        entry for entry in all_entries
-        if svc.can_view_entry_on_profile(request.user, entry)
+        entry for entry in all_entries if svc.can_view_entry_on_profile(request.user, entry)
     ]
 
-    # Determine following / pending requests
+    # Determine if the current user is following the profile author
     is_following = False
     pending_requests_count = 0
     if request.user.is_authenticated and hasattr(request.user, "author"):
@@ -75,7 +75,6 @@ def profile_view(request, author_id):
             is_following = follow_svc.display_follow_for_viewer(request.user.author, author)
         else:
             pending_requests_count = Follow.objects.filter(to_author=author, status="pending").count()
-
 
     return render(request, 'authors/profile.html', {
         'author': author,
