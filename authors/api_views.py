@@ -149,10 +149,15 @@ def inbox_view(request, author_id):
     print(f"DEBUG INBOX: Method: {request.method}")
     print(f"DEBUG INBOX: Headers: {dict(request.headers)}")
     print(f"DEBUG INBOX: Body: {request.body}")
+    try:
+        print("DEBUG INBOX PARSED JSON:", json.loads(request.body.decode("utf-8")))
+    except Exception as e:
+        print("DEBUG INBOX JSON PARSE ERROR:", e)
     print(f"About to authenticate")
     if not authenticate_remote_node(request):
         return Response({"error": "Unauthorized"}, status=status.HTTP_401_UNAUTHORIZED)
     print(f"authenticate worked")
+    
     target_author = get_object_or_404(Author, id=author_id)
     try:
         payload = json.loads(request.body.decode("utf-8"))
