@@ -42,19 +42,26 @@ def _absolute_url(request, url_value):
 
 
 def authenticate_remote_node(request):
-    auth_header = request.META.get('HTTP_AUTHORIZATION', '')
+    print("DEBUG AUTH: Checking auth")
+    auth_header = request.META.get('HTTP_AUTHORIZATION','')
+    print(f"DEBUG AUTH: Auth header: {auth_header}")
     if not auth_header.startswith('Basic '):
+        print("DEBUG AUTH: No Basic auth header")
         return False
     try:
         encoded = auth_header.split(' ')[1]
         decoded = base64.b64decode(encoded).decode('utf-8')
-        username, password = decoded.split(':', 1)
-        return RemoteNode.objects.filter(
+        username, password = decoded.split(':',1)
+        print(f"DEBUG AUTH: Username: {username}")
+        exists = RemoteNode.objects.filter(
             username=username,
             password=password,
             is_active=True
         ).exists()
-    except Exception:
+        print(f"DEBUG AUTH: RemoteNode exists: {exists}")
+        return exists
+    except Exception as e:
+        print(f"DEBUG AUTH: Error: {e}")
         return False
 
 
