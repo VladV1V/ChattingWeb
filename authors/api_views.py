@@ -630,6 +630,7 @@ def _get_or_create_remote_author(author_data):
     canonical = canonical_url(author_data["id"])
 
     defaults = {
+        "id": canonical.split('/')[-1],
         "display_name": author_data["displayName"],
         "host": author_data["host"],
         "url": canonical,
