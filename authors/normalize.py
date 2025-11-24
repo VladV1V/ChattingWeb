@@ -14,10 +14,10 @@ def normalize_inbound_author(data):
         return None
 
     raw_author_id = (
-        data.get("id")
-        or data.get("fqid")
+        data.get("web")              
         or data.get("url")
-        or data.get("web")
+        or data.get("id")            
+        or data.get("fqid")
         or data.get("profile")
         or (
             f"{data.get('host')}authors/{data.get('uuid')}"
@@ -25,6 +25,7 @@ def normalize_inbound_author(data):
             else None
         )
     )
+
 
     author_id = canonical_url(raw_author_id)
 
