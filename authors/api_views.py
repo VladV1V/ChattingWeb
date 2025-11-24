@@ -641,8 +641,10 @@ def sync_author_entries(author):
 
     if not remote_node:
         return
+    
+    print(author)
 
-    base_url = author.url.rstrip("/") + "/entries/"
+    base_url = canonical_url(author.url) + "entries/"
 
     print("Django PK (this is wrong if used):", author.id)
     print("Remote canonical URL (SHOULD USE):", author.url)
