@@ -8,6 +8,7 @@ app_name = "social"
 urlpatterns = [
     # TODO: implement INBOX view
     path("authors/<uuid:author_serial>/inbox", views.author_inbox, name="author-inbox"),
+    path("authors/<uuid:author_serial>/inbox/", views.author_inbox, name="author-inbox-slash"),
 
     # COMMENTS APIs
 
@@ -49,5 +50,6 @@ urlpatterns = [
     path("authors/<uuid:target_id>/follow_toggle/", views.follow_toggle, name="follow_toggle"),
     path('api/authors/<uuid:author_id>', api_views.author_api_detail, name='api-author-detail'),
     path('api/authors/<uuid:author_id>/inbox', api_views.inbox_view, name='api-author-inbox'),
+    path('api/authors/<uuid:author_id>/inbox/', api_views.inbox_view, name='api-author-inbox-slash'),
 
 ]

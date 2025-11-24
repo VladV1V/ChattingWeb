@@ -307,7 +307,7 @@ def _inbox_for_author(author):
     if not api_root:
         return None
     serial = get_author_serial(author)
-    return f"{api_root}/authors/{serial}/inbox"
+    return f"{api_root}/authors/{serial}/inbox/"
 
 
 def _inbox_for_object(object_fqid):

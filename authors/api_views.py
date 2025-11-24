@@ -42,19 +42,26 @@ def _absolute_url(request, url_value):
 
 
 def authenticate_remote_node(request):
-    auth_header = request.META.get('HTTP_AUTHORIZATION', '')
+    print("DEBUG AUTH: Checking auth")
+    auth_header = request.META.get('HTTP_AUTHORIZATION','')
+    print(f"DEBUG AUTH: Auth header: {auth_header}")
     if not auth_header.startswith('Basic '):
+        print("DEBUG AUTH: No Basic auth header")
         return False
     try:
         encoded = auth_header.split(' ')[1]
         decoded = base64.b64decode(encoded).decode('utf-8')
-        username, password = decoded.split(':', 1)
-        return RemoteNode.objects.filter(
+        username, password = decoded.split(':',1)
+        print(f"DEBUG AUTH: Username: {username}")
+        exists = RemoteNode.objects.filter(
             username=username,
             password=password,
             is_active=True
         ).exists()
-    except Exception:
+        print(f"DEBUG AUTH: RemoteNode exists: {exists}")
+        return exists
+    except Exception as e:
+        print(f"DEBUG AUTH: Error: {e}")
         return False
 
 
@@ -141,6 +148,10 @@ def authors_list_api(request):
 @permission_classes([AllowAny])
 @authentication_classes([])
 def inbox_view(request, author_id):
+    print(f"DEBUG INBOX: ANY request received for author {author_id}")
+    print(f"DEBUG INBOX: Method: {request.method}")
+    print(f"DEBUG INBOX: Headers: {dict(request.headers)}")
+    print(f"DEBUG INBOX: Body: {request.body}")
     if not authenticate_remote_node(request):
         return Response({"error": "Unauthorized"}, status=status.HTTP_401_UNAUTHORIZED)
     target_author = get_object_or_404(Author, id=author_id)
@@ -531,8 +542,12 @@ def _handle_inbox_delete(target_author, data):
 
 
 def _handle_inbox_follow(target_author, data):
+    print(f"DEBUG INBOX_FOLLOW: Received follow request for author: {target_author.id}")
+    print(f"DEBUG INBOX_FOLLOW: Actor data: {data['actor']}")
     normalized_actor = normalize_inbound_author(data["actor"])
+    print(f"DEBUG INBOX_FOLLOW: Normalized actor: {normalized_actor}")
     actor = _get_or_create_remote_author(normalized_actor)
+    print(f"DEBUG INBOX_FOLLOW: Actor object: {actor}, ID: {getattr(actor, 'id', 'None')}")
     Follow.objects.update_or_create(
         from_author=actor,
         to_author=target_author,
@@ -543,6 +558,7 @@ def _handle_inbox_follow(target_author, data):
 
 
 def _get_or_create_remote_author(author_data):
+    print(f"DEBUG GET_REMOTE_AUTHOR: Input: {author_data}")
     author_data = normalize_inbound_author(author_data)
     if not author_data or not author_data.get("id"):
         return None
@@ -562,6 +578,7 @@ def _get_or_create_remote_author(author_data):
         url=canonical,
         defaults=defaults,
     )
+    print(f"DEBUG GET_REMOTE_AUTHOR: Author found/created: {author.id}")
     return author
 
 
