@@ -75,33 +75,17 @@ def normalize_inbound_post(data):
         data.get("author") or data.get("actor") or data.get("owner") or {}
     )
 
-    raw_id = (
-        data.get("id")
-        or data.get("url")
-        or data.get("fqid")
-        or data.get("source")
-        or data.get("origin")
-    )
-
-    entry_id = raw_id
-
-    if entry_id and not entry_id.startswith("http"):
-        if author:
-            host = (author.get("host") or "").rstrip("/")
-            author_uuid = author["id"].rstrip("/").split("/")[-1]
-            entry_id = f"{host}/authors/{author_uuid}/entries/{entry_id}/"
-
     return {
-        "id": entry_id,
+        "id": data.get("id") or data.get("url") or data.get("fqid") or data.get("web") or data.get("source") or data.get("origin"),
         "title": data.get("title") or data.get("summary") or "Untitled",
         "content": data.get("content") or data.get("text") or data.get("comment") or "",
-        "contentType": data.get("contentType") or data.get("content_type") or "text/plain",
+        "contentType": data.get("contentType") or data.get("content_type") or data.get("content-type") or "text/plain",
         "description": data.get("description", ""),
-        "summary": data.get("summary") or "",
+        "summary": data.get("summary") or data.get("description") or "",
         "visibility": data.get("visibility", "PUBLIC"),
-        "published": data.get("published") or data.get("updated"),
-        "origin": data.get("origin") or entry_id,
-        "source": data.get("source") or entry_id,
-        "image": data.get("image") or None,
+        "published": data.get("published") or data.get("date") or data.get("updated") or data.get("created"),
+        "origin": data.get("origin") or data.get("id") or data.get("fqid") or data.get("url") or data.get("web") or data.get("source"),
+        "source": data.get("source") or data.get("id") or data.get("fqid") or data.get("url") or data.get("web") or data.get("origin"),
+        "image": data.get("image") or data.get("image_url") or None,
         "author": author,
     }
