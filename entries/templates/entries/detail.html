@@ -33,7 +33,11 @@
                 <a href="{{ entry.author.get_absolute_url }}">{{ entry.author.display_name }}</a>
             {% else %}
                 {{ entry.author.display_name }}
-
+            {% endif %}
+            <!--The following code, for the remote badge implementation, is revised from OpenAI, ChatGPT5, https://chatgpt.com/,"how to add a label", Accessed 23-11-2025-->
+            <!--This badge will be displayed on the right of the remote author's name-->
+            {% if not entry.author.user %}
+                <span class="remote_badge_d">Remote</span>
             {% endif %}
 
             
@@ -57,11 +61,6 @@
     </section>
     {% endif %}
     <script defer src="{% static 'social/js/copy-link.js' %}"></script>
-    <!--The following code, for the remote badge implementation, is revised from OpenAI, ChatGPT5, https://chatgpt.com/,"how to add a label", Accessed 23-11-2025-->
-    <!--This badge will be displayed on the right of the remote author's name-->
-    {% if not entry.author.user %}
-        <span class="remote_badge_d">Remote</span>
-    {% endif %}
 </article>
 
 <section class="likes">
