@@ -668,8 +668,7 @@ def sync_author_entries(author):
     if not remote_node:
         return
 
-    base_url = f"{host.rstrip('/')}/authors/{author.id}/entries/"
-    print(author.id)
+    base_url = author.url.rstrip("/") + "/entries/"
 
     try:
         # Authenticated
