@@ -206,11 +206,9 @@ hr {
 
 /*The following code is revised from OpenAI, ChatGPT5, https://chatgpt.com/,"how to add a label", Accessed 23-11-2025*/
 /*Container for author name and remote badge*/
-.by_author_name_remote_label, .author_name_remote_label{
-    display: inline-flex;
+.author_name_remote_label{
+    display: flex;
     align-items: center;
-    flex-shrink: 0; 
-    gap: 5px; 
 }
 
 /*Remote Badge styling for remote authors*/
@@ -226,8 +224,8 @@ hr {
   border-radius: 5px;  
   text-align: center; 
   vertical-align: middle;  
-
   width: 50px;
-  line-height: 1;
-  flex-shrink: 0;
+
+  margin-left: 5px; 
+  
 }
