@@ -12,6 +12,11 @@
         <a href="{% url 'authors:author_profile' author.id %}">
           {{ author.display_name }}
         </a>
+        <!--The following code, for the remote badge implementation, is revised from OpenAI, ChatGPT5, https://chatgpt.com/,"how to add a label", Accessed 23-11-2025-->
+        <!--This badge will be displayed on the right of the remote author's name-->
+        {% if author.isRemote %}
+            <span class="remote_badge">Remote</span>
+        {% endif %}
         {% if author.github %}
           | <a href="{{ author.github }}">GitHub</a>
         {% endif %}

@@ -15,7 +15,12 @@
             alt="Avatar"
         >
         <div>
-            <h1>{{ author.display_name }}</h1>
+            <h1>{{ author.display_name }}
+                <!--The following code, for the remote badge implementation, is revised from OpenAI, ChatGPT5, https://chatgpt.com/,"how to add a label", Accessed 23-11-2025-->
+                {% if not author.user %}
+                    <span class="remote_badge">Remote</span>
+                {% endif %}
+            </h1>
 
             {% if not author.user %}
                 <p class="remote-author">Remote Author from {{ author.host }}</p>

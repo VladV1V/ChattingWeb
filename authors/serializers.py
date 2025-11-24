@@ -10,6 +10,7 @@ class RemoteAuthorSerializer(serializers.Serializer):
     github = serializers.CharField(allow_blank=True, required=False)
     profileImage = serializers.CharField(allow_blank=True, required=False)
     bio = serializers.CharField(allow_blank=True, required=False)
+    label = serializers.CharField(default="Remote")
 
 
 class RemoteCommentSerializer(serializers.Serializer):

@@ -190,3 +190,18 @@ footer {
 .container ul li a:hover {
   text-decoration: underline;
 }
+
+
+/*Remote Badge styling for remote authors*/
+.remote_badge {
+  background-color: rgb(178, 0, 0); 
+  width: 10%; 
+  text-align: center; 
+  border-radius: 5px; 
+  padding: 6px; 
+  text-transform: uppercase;
+  margin-left: 5px; 
+  color: white; 
+  font-size: 12px; 
+  font-family: arial;  
+}
