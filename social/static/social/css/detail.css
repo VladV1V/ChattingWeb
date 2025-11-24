@@ -224,8 +224,11 @@ hr {
   text-transform: uppercase;
 
   padding: 5px 8px; 
-  border-radius: 5px; 
-  width: 50px; 
+  border-radius: 5px;  
   text-align: center; 
   vertical-align: middle;  
+
+  width: 50px;
+  line-height: 1;
+  flex-shrink: 0;
 }
