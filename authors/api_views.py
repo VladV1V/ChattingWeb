@@ -42,11 +42,8 @@ def _absolute_url(request, url_value):
 
 
 def authenticate_remote_node(request):
-    print("DEBUG AUTH: Checking auth")
     auth_header = request.META.get('HTTP_AUTHORIZATION','')
-    print(f"DEBUG AUTH: Auth header: {auth_header}")
     if not auth_header.startswith('Basic '):
-        print("DEBUG AUTH: No Basic auth header")
         return False
     try:
         encoded = auth_header.split(' ')[1]
@@ -401,16 +398,27 @@ def _handle_inbox_entry(target_author, data):
 
 
 def _handle_inbox_comment(target_author, data):
+    print(f"DEBUG INBOX_COMMENT: Received comment for author: {target_author.id}")
+    print(f"DEBUG INBOX_COMMENT: Comment data: {data}")
+    
     author_data = data["author"]
     normalized_author = normalize_inbound_author(author_data)
+    print(f"DEBUG INBOX_COMMENT: Normalized author: {normalized_author}")
+    
     remote_author = _get_or_create_remote_author(normalized_author)
+    print(f"DEBUG INBOX_COMMENT: Remote author: {remote_author.id}")
 
     entry_fqid = data.get("entry") or data.get("object")
+    print(f"DEBUG INBOX_COMMENT: Entry FQID: {entry_fqid}")
 
     published_dt = parse_datetime(data.get("published")) if data.get("published") else timezone.now()
+    print(f"DEBUG INBOX_COMMENT: Published date: {published_dt}")
 
-    Comment.objects.update_or_create(
-        id=data["id"],
+    comment_id = data["id"]
+    print(f"DEBUG INBOX_COMMENT: Comment ID: {comment_id}")
+
+    comment, created = Comment.objects.update_or_create(
+        id=comment_id,
         defaults={
             "author": remote_author,
             "author_fqid": normalized_author["id"],
@@ -420,27 +428,44 @@ def _handle_inbox_comment(target_author, data):
             "entry": entry_fqid,
         },
     )
+    print(f"DEBUG INBOX_COMMENT: Comment {'created' if created else 'updated'}: {comment.id}")
 
 
 
 def _handle_inbox_like(target_author, data):
+    print(f"DEBUG INBOX_LIKE: Received like for author: {target_author.id}")
+    print(f"DEBUG INBOX_LIKE: Like data: {data}")
+    
     author_data = data.get("author") or data.get("actor")
     if not author_data:
+        print("DEBUG INBOX_LIKE: Missing author/actor field")
         raise ValueError("Like missing 'actor' or 'author'")
+    
     normalized_author = normalize_inbound_author(author_data)
+    print(f"DEBUG INBOX_LIKE: Normalized author: {normalized_author}")
+    
     remote_author = _get_or_create_remote_author(normalized_author)
+    print(f"DEBUG INBOX_LIKE: Remote author: {remote_author.id}")
 
     object_fqid = data.get("object")
+    print(f"DEBUG INBOX_LIKE: Object FQID: {object_fqid}")
 
+    # Check if it's an entry or comment
     entry_obj = Entry.objects.filter(fqid=object_fqid).first()
     comment_obj = Comment.objects.filter(id=object_fqid).first()
+    print(f"DEBUG INBOX_LIKE: Found entry: {entry_obj}, Found comment: {comment_obj}")
 
     published_dt = parse_datetime(data.get("published")) if data.get("published") else timezone.now()
+    print(f"DEBUG INBOX_LIKE: Published date: {published_dt}")
 
     like_id = data.get("id") or data.get("url") or object_fqid
-    Like.objects.filter(author=remote_author, object=object_fqid).exclude(id=like_id).delete()
+    print(f"DEBUG INBOX_LIKE: Like ID: {like_id}")
 
-    like, _ = Like.objects.update_or_create(
+    # Delete existing likes
+    deleted_count = Like.objects.filter(author=remote_author, object=object_fqid).exclude(id=like_id).delete()
+    print(f"DEBUG INBOX_LIKE: Deleted {deleted_count} existing likes")
+
+    like, created = Like.objects.update_or_create(
         id=like_id,
         defaults={
             "author": remote_author,
@@ -449,12 +474,14 @@ def _handle_inbox_like(target_author, data):
             "object": object_fqid, 
         },
     )
+    print(f"DEBUG INBOX_LIKE: Like {'created' if created else 'updated'}: {like.id}")
 
     try:
         from social import services as social_services
         social_services._fan_out_like_to_followers(like)
-    except Exception:
-        pass
+        print("DEBUG INBOX_LIKE: Fan out completed")
+    except Exception as e:
+        print(f"DEBUG INBOX_LIKE: Fan out error: {e}")
 
 
 def _handle_inbox_delete(target_author, data):
