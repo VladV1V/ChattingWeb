@@ -194,14 +194,15 @@ footer {
 
 /*Remote Badge styling for remote authors*/
 .remote_badge_r {
-  background-color: rgb(157, 157, 157); 
-  width: 10%; 
+  background-color: rgb(206, 206, 206); 
   text-align: center; 
-  border-radius: 5px; 
-  padding: 6px; 
+  vertical-align: bottom;  
+  padding: 5px; 
   text-transform: uppercase;
+  border-radius: 50%; 
+  width: 10px; 
   margin-left: 5px; 
   color: white; 
   font-size: 12px; 
-  font-family: arial;  
+  font-family: arial; 
 }
