@@ -16,6 +16,7 @@ from social import services as follow_svc
 from social.models import Follow
 from social import services as svc
 from .utils import get_remote_node_for_url
+from authors.api_views import _get_or_create_remote_author
 
 
 class ProfileEditForm(forms.ModelForm):
@@ -171,7 +172,6 @@ def sync_author_with_remote(author):
 
     return False
 
-# Fetch and display a remote author's profile if succeeded
 @login_required
 def fetch_remote_author(request):
     if request.method != 'POST':
@@ -212,33 +212,11 @@ def fetch_remote_author(request):
             except ValueError:
                 messages.error(request, 'Remote node returned invalid JSON.')
                 return redirect('authors:find_remote_author_page')
-
-            author_uuid = remote_url.rstrip('/').split('/')[-1]
             try:
-                uuid.UUID(author_uuid)
-                derived_uuid = author_uuid
-            except ValueError:
-                derived_uuid = str(uuid.uuid5(uuid.NAMESPACE_URL, remote_url.rstrip('/')))
+                remote_author = _get_or_create_remote_author(author_data)
 
-            try:
-                defaults = {
-                    "display_name": author_data.get('displayName', 'Unknown'),
-                    "host": author_data.get('host', ''),
-                    "url": author_data.get('id', author_data.get('url', remote_url)),
-                    "github": author_data.get('github', ''),
-                    "profile_image": author_data.get('profileImage', ''),
-                    "bio": author_data.get('bio', ''),
-                }
-                author, created = Author.objects.update_or_create(
-                    id=derived_uuid,
-                    defaults=defaults
-                )
-                if created:
-                    author.user = None
-                    author.save()
-                action = "Added" if created else "Updated"
-                messages.success(request, f'{action} remote author: {author.display_name}')
-                return redirect('authors:author_profile', author_id=author.id)
+                messages.success(request, f'remote author: {remote_author.display_name}')
+                return redirect('authors:author_profile', author_id=remote_author.id)
             except Exception as e:
                 messages.error(request, f'Error saving author to DB: {str(e)}')
                 return redirect('authors:find_remote_author_page')
