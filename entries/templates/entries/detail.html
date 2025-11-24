@@ -29,6 +29,11 @@
 
     <p class="meta">
         by <strong>
+            <!--The following code, for the remote badge implementation, is revised from OpenAI, ChatGPT5, https://chatgpt.com/,"how to add a label", Accessed 23-11-2025-->
+            <!--This badge will be displayed on the right of the remote author's name-->
+            {% if not entry.author.user %}
+                <span class="remote_badge_d">Remote</span>
+            {% endif %}
             {% if entry.author.get_absolute_url %}
                 <a href="{{ entry.author.get_absolute_url }}">{{ entry.author.display_name }}</a>
             {% else %}
@@ -38,11 +43,7 @@
             
         </strong>
     </p>
-    <!--The following code, for the remote badge implementation, is revised from OpenAI, ChatGPT5, https://chatgpt.com/,"how to add a label", Accessed 23-11-2025-->
-    <!--This badge will be displayed on the right of the remote author's name-->
-    {% if not entry.author.user %}
-        <span class="remote_badge_d">Remote</span>
-    {% endif %}
+    
 
     {% if entry.content_type == "text/markdown" %}
         <div id="md-source">{{ entry.content }}</div>
