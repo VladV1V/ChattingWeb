@@ -622,15 +622,13 @@ def _handle_inbox_follow(target_author, data):
 
 
 def _get_or_create_remote_author(author_data):
+    author_data = normalize_inbound_author(author_data)
     print(f"DEBUG GET_REMOTE_AUTHOR: Input: {author_data}")
     if not author_data or not author_data.get("id"):
         return None
 
     canonical = canonical_url(author_data["id"])
     print(f"url is fine")
-
-
-    last_segment = canonical.split("/")[-1]
 
 
     defaults = {
