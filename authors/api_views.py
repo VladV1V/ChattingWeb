@@ -546,7 +546,6 @@ def _handle_inbox_follow(target_author, data):
         to_author=target_author,
         defaults={"status": "pending"},
     )
-    print(f"DEBUG INBOX_FOLLOW: Follow created: {created}, ID: {follow_obj.id}, Status: {follow_obj.status}")
 
 
 

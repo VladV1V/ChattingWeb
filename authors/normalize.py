@@ -5,12 +5,21 @@ from urllib.parse import urlparse
 def canonical_url(url):
     if not url:
         return None
+
     u = url.strip().rstrip("/")
 
-    if "/authors/" in u and "/api/" not in u:
-        u = u.replace("/authors/", "/api/authors/")
+    if "/authors/" in u:
+        try:
+            possible_uuid = u.split("/authors/")[1].split("/")[0]
+            import uuid
+            uuid.UUID(possible_uuid)  
+            if "/api/authors/" not in u:
+                u = u.replace("/authors/", "/api/authors/")
+        except:
+            pass
 
     return u + "/"
+
 
 
 def normalize_inbound_author(data):
@@ -30,7 +39,7 @@ def normalize_inbound_author(data):
         )
     )
 
-    # Canonicalize
+    # Canonicalize the ID
     author_id = canonical_url(raw_author_id)
 
     # Normalize host
@@ -44,8 +53,13 @@ def normalize_inbound_author(data):
     else:
         host = host.rstrip("/") + "/" if host else ""
 
-    # Display URL should also be canonicalized
-    author_url = canonical_url(data.get("url") or data.get("id") or data.get("web") or author_id)
+    # Canonicalize display URL
+    author_url = canonical_url(
+        data.get("url")
+        or data.get("id")
+        or data.get("web")
+        or author_id
+    )
 
     return {
         "id": author_id,
@@ -75,17 +89,33 @@ def normalize_inbound_post(data):
         data.get("author") or data.get("actor") or data.get("owner") or {}
     )
 
+    raw_id = (
+        data.get("id")
+        or data.get("url")
+        or data.get("fqid")
+        or data.get("source")
+        or data.get("origin")
+    )
+
+    entry_id = raw_id
+
+    if entry_id and not entry_id.startswith("http"):
+        if author:
+            host = (author.get("host") or "").rstrip("/")
+            author_uuid = author["id"].rstrip("/").split("/")[-1]
+            entry_id = f"{host}/authors/{author_uuid}/entries/{entry_id}/"
+
     return {
-        "id": data.get("id") or data.get("url") or data.get("fqid") or data.get("web") or data.get("source") or data.get("origin"),
+        "id": entry_id,
         "title": data.get("title") or data.get("summary") or "Untitled",
         "content": data.get("content") or data.get("text") or data.get("comment") or "",
-        "contentType": data.get("contentType") or data.get("content_type") or data.get("content-type") or "text/plain",
+        "contentType": data.get("contentType") or data.get("content_type") or "text/plain",
         "description": data.get("description", ""),
-        "summary": data.get("summary") or data.get("description") or "",
+        "summary": data.get("summary") or "",
         "visibility": data.get("visibility", "PUBLIC"),
-        "published": data.get("published") or data.get("date") or data.get("updated") or data.get("created"),
-        "origin": data.get("origin") or data.get("id") or data.get("fqid") or data.get("url") or data.get("web") or data.get("source"),
-        "source": data.get("source") or data.get("id") or data.get("fqid") or data.get("url") or data.get("web") or data.get("origin"),
-        "image": data.get("image") or data.get("image_url") or None,
+        "published": data.get("published") or data.get("updated"),
+        "origin": data.get("origin") or entry_id,
+        "source": data.get("source") or entry_id,
+        "image": data.get("image") or None,
         "author": author,
     }
