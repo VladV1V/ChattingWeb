@@ -50,16 +50,13 @@ def authenticate_remote_node(request):
         encoded = auth_header.split(' ')[1]
         decoded = base64.b64decode(encoded).decode('utf-8')
         username, password = decoded.split(':',1)
-        print(f"DEBUG AUTH: Username: {username}")
         exists = RemoteNode.objects.filter(
             username=username,
             password=password,
             is_active=True
         ).exists()
-        print(f"DEBUG AUTH: RemoteNode exists: {exists}")
         return exists
     except Exception as e:
-        print(f"DEBUG AUTH: Error: {e}")
         return False
 
 
@@ -166,18 +163,6 @@ def save_base64_image_to_entry(entry, content, content_type):
 @permission_classes([AllowAny])
 @authentication_classes([])
 def inbox_view(request, author_id):
-    print(f"DEBUG INBOX: ANY request received for author {author_id}")
-    print(f"DEBUG INBOX: Method: {request.method}")
-    print(f"DEBUG INBOX: Headers: {dict(request.headers)}")
-    print(f"DEBUG INBOX: Body: {request.body}")
-    try:
-        print("DEBUG INBOX PARSED JSON:", json.loads(request.body.decode("utf-8")))
-    except Exception as e:
-        print("DEBUG INBOX JSON PARSE ERROR:", e)
-    print(f"About to authenticate")
-    if not authenticate_remote_node(request):
-        return Response({"error": "Unauthorized"}, status=status.HTTP_401_UNAUTHORIZED)
-    print(f"authenticate worked")
     
     target_author = get_object_or_404(Author, id=author_id)
     try:
@@ -467,37 +452,27 @@ def _handle_inbox_comment(target_author, data):
 
 
 def _handle_inbox_like(target_author, data):
-    print(f"DEBUG INBOX_LIKE: Received like for author: {target_author.id}")
-    print(f"DEBUG INBOX_LIKE: Like data: {data}")
-    
+
     author_data = data.get("author") or data.get("actor")
     if not author_data:
-        print("DEBUG INBOX_LIKE: Missing author/actor field")
         raise ValueError("Like missing 'actor' or 'author'")
     
     normalized_author = normalize_inbound_author(author_data)
-    print(f"DEBUG INBOX_LIKE: Normalized author: {normalized_author}")
     
     remote_author = _get_or_create_remote_author(normalized_author)
-    print(f"DEBUG INBOX_LIKE: Remote author: {remote_author.id}")
 
     object_fqid = data.get("object")
-    print(f"DEBUG INBOX_LIKE: Object FQID: {object_fqid}")
 
     # Check if it's an entry or comment
     entry_obj = Entry.objects.filter(fqid=object_fqid).first()
     comment_obj = Comment.objects.filter(id=object_fqid).first()
-    print(f"DEBUG INBOX_LIKE: Found entry: {entry_obj}, Found comment: {comment_obj}")
 
     published_dt = parse_datetime(data.get("published")) if data.get("published") else timezone.now()
-    print(f"DEBUG INBOX_LIKE: Published date: {published_dt}")
 
     like_id = data.get("id") or data.get("url") or object_fqid
-    print(f"DEBUG INBOX_LIKE: Like ID: {like_id}")
 
     # Delete existing likes
     deleted_count = Like.objects.filter(author=remote_author, object=object_fqid).exclude(id=like_id).delete()
-    print(f"DEBUG INBOX_LIKE: Deleted {deleted_count} existing likes")
 
     like, created = Like.objects.update_or_create(
         id=like_id,
@@ -508,14 +483,7 @@ def _handle_inbox_like(target_author, data):
             "object": object_fqid, 
         },
     )
-    print(f"DEBUG INBOX_LIKE: Like {'created' if created else 'updated'}: {like.id}")
 
-    try:
-        from social import services as social_services
-        social_services._fan_out_like_to_followers(like)
-        print("DEBUG INBOX_LIKE: Fan out completed")
-    except Exception as e:
-        print(f"DEBUG INBOX_LIKE: Fan out error: {e}")
 
 
 def _handle_inbox_delete(target_author, data):
@@ -641,7 +609,13 @@ def _get_or_create_remote_author(author_data):
         url=canonical,
         defaults=defaults,
     )
-    print(f"DEBUG GET_REMOTE_AUTHOR: Author found/created: {author.id}")
+    print("DEBUG REMOTE AUTHOR OBJECT FIELDS:")
+    print("  DB id (our UUID):", author.id)
+    print("  url (remote canonical):", author.url)
+    print("  host:", author.host)
+    print("  display:", author.display_name)
+    print("  profile_image:", author.profile_image)
+    print("  github:", author.github)
     return author
 
 
@@ -667,73 +641,78 @@ def sync_author_entries(author):
 
     if not remote_node:
         return
+    
+    print(author)
 
-    base_url = author.url.rstrip("/") + "/entries/"
+    base_url = canonical_url(author.url) + "entries/"
 
-    try:
+    print("Django PK (this is wrong if used):", author.id)
+    print("Remote canonical URL (SHOULD USE):", author.url)
+    print("Host:", author.host)
+    print("BASE URL USED TO FETCH ENTRIES:", base_url)
+
         # Authenticated
+    response = requests.get(
+        base_url,
+        auth=HTTPBasicAuth(remote_node.username, remote_node.password),
+        headers={'Accept': 'application/json'},
+        timeout=5
+    )
+    print(base_url)
+
+    # Anonymous Retry
+    if response.status_code == 403:
         response = requests.get(
             base_url,
-            auth=HTTPBasicAuth(remote_node.username, remote_node.password),
             headers={'Accept': 'application/json'},
             timeout=5
         )
 
-        # Anonymous Retry
-        if response.status_code == 403:
-            response = requests.get(
-                base_url,
-                headers={'Accept': 'application/json'},
-                timeout=5
-            )
+    if response.status_code == 200:
+        data = response.json()
 
-        if response.status_code == 200:
-            data = response.json()
+        items = data.get("src", []) or data.get("items", []) or data.get("entries", [])
 
-            items = data.get("src", []) or data.get("items", []) or data.get("entries", [])
+        for item in items:
+            # Get ID
+            entry_fqid = item.get("id")
+            if not entry_fqid:
+                continue
 
-            for item in items:
-                # Get ID
-                entry_fqid = item.get("id")
-                if not entry_fqid:
-                    continue
+            # Extract UUID
+            try:
+                if "/entries/" in entry_fqid:
+                    entry_uuid = entry_fqid.rstrip('/').split('/')[-1]
+                else:
+                    entry_uuid = entry_fqid
+                uuid.UUID(entry_uuid)  # Verify valid UUID
+            except ValueError:
+                continue
 
-                # Extract UUID
+            # Parse Date
+            published_dt = timezone.now()
+            if item.get("published"):
                 try:
-                    if "/entries/" in entry_fqid:
-                        entry_uuid = entry_fqid.rstrip('/').split('/')[-1]
-                    else:
-                        entry_uuid = entry_fqid
-                    uuid.UUID(entry_uuid)  # Verify valid UUID
-                except ValueError:
-                    continue
+                    published_dt = parse_datetime(item.get("published"))
+                except:
+                    pass
 
-                # Parse Date
-                published_dt = timezone.now()
-                if item.get("published"):
-                    try:
-                        published_dt = parse_datetime(item.get("published"))
-                    except:
-                        pass
-
-                # Save to DB
-                Entry.objects.update_or_create(
-                    id=entry_uuid,
-                    defaults={
-                        "author": author,
-                        "title": item.get("title", "Untitled"),
-                        "description": item.get("description", ""),
-                        "content": item.get("content", ""),
-                        "content_type": item.get("contentType", "text/plain"),
-                        "visibility": item.get("visibility", "PUBLIC"),
-                        "published_at": published_dt,
-                        "fqid": entry_fqid,
-                        "source": item.get("source", entry_fqid),
-                        "origin": item.get("origin", entry_fqid),
-                    }
-                )
-    except Exception as e:
-        print(f"Sync error for {author.display_name}: {e}")
+            # Save to DB
+            Entry.objects.update_or_create(
+                id=entry_uuid,
+                defaults={
+                    "author": author,
+                    "title": item.get("title", "Untitled"),
+                    "description": item.get("description", ""),
+                    "content": item.get("content", ""),
+                    "content_type": item.get("contentType", "text/plain"),
+                    "visibility": item.get("visibility", "PUBLIC"),
+                    "published_at": published_dt,
+                    "fqid": entry_fqid,
+                    "source": item.get("source", entry_fqid),
+                    "origin": item.get("origin", entry_fqid),
+                }
+            )
 
 @extend_schema(
     summary="List posts for an author",
