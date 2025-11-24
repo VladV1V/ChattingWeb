@@ -6,6 +6,8 @@ def canonical_url(url):
     
     return url.strip().rstrip("/") + "/"
 
+def extract_last_segment(url):
+    return url.rstrip("/").split("/")[-1]
 
 def normalize_inbound_author(data):
     if not data:
@@ -45,6 +47,7 @@ def normalize_inbound_author(data):
 
     return {
         "id": author_id,
+        "pk": extract_last_segment(author_id),
         "url": author_url,
         "host": host,
         "displayName": (
@@ -84,7 +87,7 @@ def normalize_inbound_post(data):
     if entry_id and not entry_id.startswith("http"):
         if author:
             host = (author.get("host") or "").rstrip("/")
-            author_uuid = author["id"].rstrip("/").split("/")[-1]
+            author_uuid = author.get("pk") or author["id"].rstrip("/").split("/")[-1]
             entry_id = f"{host}/authors/{author_uuid}/entries/{entry_id}/"
 
     return {
