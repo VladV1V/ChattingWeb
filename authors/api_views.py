@@ -627,16 +627,18 @@ def _get_or_create_remote_author(author_data):
         return None
 
     canonical = canonical_url(author_data["id"])
+    canonical = canonical.rstrip("/")
     print(f"url is fine")
 
+
+    last_segment = canonical.split("/")[-1]
     author_identifier = canonical.rstrip("/")
 
     try:
-        uuid.UUID(canonical.rstrip("/").split("/")[-1])
-        author_identifier = canonical.rstrip("/").split("/")[-1]
+        uuid.UUID(last_segment)
+        author_identifier = last_segment
     except ValueError:
-        pass
-        return None
+        author_identifier = canonical
 
     defaults = {
         "display_name": author_data["displayName"],
