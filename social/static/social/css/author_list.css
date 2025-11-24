@@ -196,7 +196,7 @@ footer {
 .remote_badge_r {
   background-color: rgb(206, 206, 206); 
   text-align: center; 
-  vertical-align: bottom;  
+  vertical-align: middle;  
   padding: 5px; 
   text-transform: uppercase;
   border-radius: 5px; 

@@ -190,14 +190,15 @@ hr {
 /*Remote Badge styling for remote authors*/
 .remote_badge_d {
   background-color: rgb(206, 206, 206); 
+  float: right;  
   text-align: center; 
-  vertical-align: bottom;  
+  vertical-align: middle;  
   padding: 5px; 
   text-transform: uppercase;
   border-radius: 5px; 
   width: 10px; 
   margin-left: 5px; 
-  margin-right: 5px; 
+  margin-right: 10px; 
   color: white; 
   font-size: 12px; 
   font-family: arial; 
