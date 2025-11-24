@@ -1,35 +1,10 @@
 from urllib.parse import urlparse
-import uuid
-
-# This code was revised using ChatGPT5, "how do I ensure the JSON other groups send will be compatiable with our current models?",Accessed 20-11-2025
 
 def canonical_url(url):
     if not url:
         return None
-
-    u = url.strip().rstrip("/")
-
     
-    parts = u.split("/")
-    uuid_candidate = None
-    for part in parts:
-        try:
-            uuid.UUID(part)
-            uuid_candidate = part
-            break
-        except:
-            pass
-
-    if not uuid_candidate:
-        return u + "/"
-    try:
-        p = urlparse(u)
-        base = f"{p.scheme}://{p.netloc}"
-        return f"{base}/api/authors/{uuid_candidate}/"
-    except:
-        return u + "/"
-
-
+    return url.strip().rstrip("/") + "/"
 
 
 def normalize_inbound_author(data):
@@ -49,10 +24,8 @@ def normalize_inbound_author(data):
         )
     )
 
-    # Canonicalize the ID
     author_id = canonical_url(raw_author_id)
 
-    # Normalize host
     host = data.get("host")
     if not host and author_id:
         try:
@@ -63,7 +36,6 @@ def normalize_inbound_author(data):
     else:
         host = host.rstrip("/") + "/" if host else ""
 
-    # Canonicalize display URL
     author_url = canonical_url(
         data.get("url")
         or data.get("id")
