@@ -141,6 +141,10 @@ def authors_list_api(request):
 @permission_classes([AllowAny])
 @authentication_classes([])
 def inbox_view(request, author_id):
+    print(f"DEBUG INBOX: ANY request received for author {author_id}")
+    print(f"DEBUG INBOX: Method: {request.method}")
+    print(f"DEBUG INBOX: Headers: {dict(request.headers)}")
+    print(f"DEBUG INBOX: Body: {request.body}")
     if not authenticate_remote_node(request):
         return Response({"error": "Unauthorized"}, status=status.HTTP_401_UNAUTHORIZED)
     target_author = get_object_or_404(Author, id=author_id)
@@ -531,18 +535,24 @@ def _handle_inbox_delete(target_author, data):
 
 
 def _handle_inbox_follow(target_author, data):
+    print(f"DEBUG INBOX_FOLLOW: Received follow request for author: {target_author.id}")
+    print(f"DEBUG INBOX_FOLLOW: Actor data: {data['actor']}")
     normalized_actor = normalize_inbound_author(data["actor"])
+    print(f"DEBUG INBOX_FOLLOW: Normalized actor: {normalized_actor}")
     actor = _get_or_create_remote_author(normalized_actor)
+    print(f"DEBUG INBOX_FOLLOW: Actor object: {actor}, ID: {getattr(actor, 'id', 'None')}")
     Follow.objects.update_or_create(
         from_author=actor,
         to_author=target_author,
         defaults={"status": "pending"},
     )
+    print(f"DEBUG INBOX_FOLLOW: Follow created: {created}, ID: {follow_obj.id}, Status: {follow_obj.status}")
 
 
 
 
 def _get_or_create_remote_author(author_data):
+    print(f"DEBUG GET_REMOTE_AUTHOR: Input: {author_data}")
     author_data = normalize_inbound_author(author_data)
     if not author_data or not author_data.get("id"):
         return None
@@ -562,6 +572,7 @@ def _get_or_create_remote_author(author_data):
         url=canonical,
         defaults=defaults,
     )
+    print(f"DEBUG GET_REMOTE_AUTHOR: Author found/created: {author.id}")
     return author
 
 
