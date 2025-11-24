@@ -40,19 +40,51 @@ def get_frontend_root(api_root: str) -> str:
     return api_root
 
 
+from urllib.parse import urlparse
 
 def get_remote_node_for_url(url):
     if not url:
         return None
-    
-    nodes = RemoteNode.objects.filter(is_active=True).order_by('-url') 
+
+    check_url = url.rstrip("/")
+    nodes = RemoteNode.objects.filter(is_active=True).order_by("-url")
+
     for node in nodes:
-        node_url = node.url.rstrip('/')
-        check_url = url.rstrip('/')
+        node_url = node.url.rstrip("/")
         if check_url.startswith(node_url):
             return node
-    
+
+    try:
+        target = urlparse(check_url)
+        target_host = target.netloc
+        target_path = target.path.rstrip("/")
+        target_host_only = target_host
+    except Exception:
+        return None
+
+    def strip_api(path):
+        return path[:-4] if path.endswith("/api") else path
+
+    for node in nodes:
+        try:
+            parsed = urlparse(node.url.rstrip("/"))
+            node_host = parsed.netloc
+            node_path = parsed.path.rstrip("/")
+        except Exception:
+            continue
+
+        if node_host != target_host:
+            continue
+        if strip_api(node_path) == strip_api(target_path):
+            return node
+        if not node_path and strip_api(target_path) in ("", "/"):
+            return node
+        if not target_path and strip_api(node_path) in ("", "/"):
+            return node
+
     return None
+
+
 
 
 def send_to_remote_inbox(inbox_url, payload):
