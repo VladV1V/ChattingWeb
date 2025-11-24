@@ -71,9 +71,17 @@ def normalize_inbound_author(data):
 
 
 def normalize_inbound_post(data):
-    author = normalize_inbound_author(
-        data.get("author") or data.get("actor") or data.get("owner") or {}
-    )
+    if (
+        data.get("id")
+        and data.get("displayName")
+        and data.get("host")
+        and "entries" not in data.get("id", "")
+    ):
+        author = normalize_inbound_author(data)
+    else:
+        author = normalize_inbound_author(
+            data.get("author") or data.get("actor") or data.get("owner") or {}
+        )
 
     raw_id = (
         data.get("id")
