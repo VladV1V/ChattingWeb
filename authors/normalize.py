@@ -1,4 +1,5 @@
 from urllib.parse import urlparse
+import uuid
 
 # This code was revised using ChatGPT5, "how do I ensure the JSON other groups send will be compatiable with our current models?",Accessed 20-11-2025
 
@@ -8,17 +9,26 @@ def canonical_url(url):
 
     u = url.strip().rstrip("/")
 
-    if "/authors/" in u:
+    
+    parts = u.split("/")
+    uuid_candidate = None
+    for part in parts:
         try:
-            possible_uuid = u.split("/authors/")[1].split("/")[0]
-            import uuid
-            uuid.UUID(possible_uuid)  
-            if "/api/authors/" not in u:
-                u = u.replace("/authors/", "/api/authors/")
+            uuid.UUID(part)
+            uuid_candidate = part
+            break
         except:
             pass
 
-    return u + "/"
+    if not uuid_candidate:
+        return u + "/"
+    try:
+        p = urlparse(u)
+        base = f"{p.scheme}://{p.netloc}"
+        return f"{base}/api/authors/{uuid_candidate}/"
+    except:
+        return u + "/"
+
 
 
 
