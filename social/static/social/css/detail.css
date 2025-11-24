@@ -204,3 +204,16 @@ hr {
 }
 
 
+/*Remote Badge styling for remote authors*/
+.remote_badge_entry {
+  background-color: rgb(206, 206, 206);  
+  text-align: center; 
+  vertical-align: middle;  
+  padding: 5px; 
+  text-transform: uppercase;
+  border-radius: 5px; 
+  width: 10px; 
+  color: white; 
+  font-size: 12px; 
+  font-family: arial; 
+}
