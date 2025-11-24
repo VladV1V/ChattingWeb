@@ -8,7 +8,7 @@ app_name = "social"
 urlpatterns = [
     # TODO: implement INBOX view
     path("authors/<uuid:author_serial>/inbox", views.author_inbox, name="author-inbox"),
-    path("authors/<uuid:author_serial>/inbox/", views.author_inbox, name="author-inbox"),
+    path("authors/<uuid:author_serial>/inbox/", views.author_inbox, name="author-inbox-slash"),
 
     # COMMENTS APIs
 

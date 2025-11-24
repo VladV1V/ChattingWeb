@@ -17,6 +17,7 @@ from entries.views import stream as entries_stream
 from .models import Follow, Comment, Like
 
 from authors.api_views import inbox_view
+from django.views.decorators.csrf import csrf_exempt
 
 
 # All core logics moved to social/services.py rn
@@ -294,6 +295,7 @@ def create_comment_like(request, comment_fqid):
 
 # Inbox stub (federation)
 
+@csrf_exempt
 def author_inbox(request, author_serial):
     return inbox_view(request, author_id=author_serial)
 
