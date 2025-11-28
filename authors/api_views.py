@@ -432,6 +432,43 @@ def _handle_inbox_entry(target_author, data):
     normalized = normalize_inbound_post(data)
     store_entry_payload(normalized)
 
+def _is_valid_uuid(val):
+    try:
+        uuid.UUID(str(val))
+        return True
+    except (ValueError, TypeError):
+        return False
+
+def _generate_variants(raw):
+    if not raw:
+        return set()
+    s = str(raw).strip()
+    vals = {s}
+    # Handle trailing slashes
+    no_trailing = s.rstrip("/")
+    vals.add(no_trailing)
+    vals.add(no_trailing + "/")
+    # Handle path variations
+    if "/posts/" in s:
+        vals.add(s.replace("/posts/", "/entries/"))
+    if "/entries/" in s:
+        vals.add(s.replace("/entries/", "/posts/"))
+    if "/api/" in s:
+        vals.add(s.replace("/api/", "/"))
+    if "/authors/" in s and "/api/authors/" not in s:
+        vals.add(s.replace("/authors/", "/api/authors/"))
+    if "/api/authors/" in s:
+        vals.add(s.replace("/api/authors/", "/authors/"))
+    try:
+        parsed = urlparse(s)
+        path = parsed.path.rstrip("/")
+        if path:
+            last_segment = path.split("/")[-1]
+            if last_segment:
+                vals.add(last_segment)
+    except Exception:
+        pass
+    return {v for v in vals if v and isinstance(v, str)}
 
 def _handle_inbox_comment(target_author, data):
     print(f"DEBUG INBOX_COMMENT: Received comment for author: {target_author.id}")
@@ -446,6 +483,17 @@ def _handle_inbox_comment(target_author, data):
 
     entry_fqid = data.get("entry") or data.get("object")
     print(f"DEBUG INBOX_COMMENT: Entry FQID: {entry_fqid}")
+
+    candidate_ids = _generate_variants(entry_fqid)
+    uuid_candidates = [cid for cid in candidate_ids if _is_valid_uuid(cid)]
+
+    q_filter = Q(fqid__in=candidate_ids) | Q(source__in=candidate_ids) | Q(origin__in=candidate_ids)
+    if uuid_candidates:
+        q_filter |= Q(id__in=uuid_candidates)
+
+    if Entry.objects.filter(q_filter & (Q(is_deleted=True) | Q(visibility="DELETED"))).exists():
+        print(f"DEBUG INBOX_COMMENT: Blocked comment on deleted entry: {entry_fqid}")
+        raise ValueError(f"Cannot comment on deleted entry: {entry_fqid}")
 
     published_dt = parse_datetime(data.get("published")) if data.get("published") else timezone.now()
     print(f"DEBUG INBOX_COMMENT: Published date: {published_dt}")
@@ -528,6 +576,7 @@ def _handle_inbox_delete(target_author, data):
         target_id = target_obj
     if not target_id:
         raise ValueError("Delete payload missing 'object' or 'id'")
+    candidate_ids = _generate_variants(target_id)
     def _variants(raw):
         if not raw:
             return set()
