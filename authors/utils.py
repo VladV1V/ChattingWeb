@@ -5,7 +5,7 @@ from urllib.parse import urlparse, urljoin
 from entries.models import Entry
 from django.utils import timezone
 from django.utils.dateparse import parse_datetime
-
+from urllib.parse import urlparse
 
 def _normalize_api_root(host: str) -> str:
     if not host:
@@ -40,8 +40,6 @@ def get_frontend_root(api_root: str) -> str:
     return api_root
 
 
-from urllib.parse import urlparse
-
 def get_remote_node_for_url(url):
     if not url:
         return None
@@ -58,7 +56,6 @@ def get_remote_node_for_url(url):
         target = urlparse(check_url)
         target_host = target.netloc
         target_path = target.path.rstrip("/")
-        target_host_only = target_host
     except Exception:
         return None
 
@@ -91,8 +88,6 @@ def send_to_remote_inbox(inbox_url, payload):
     remote_node = get_remote_node_for_url(inbox_url)
     if not remote_node:
         return False
-
-    
     try:
         response = requests.post(
             inbox_url,

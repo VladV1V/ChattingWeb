@@ -641,6 +641,14 @@ def _get_or_create_remote_author(author_data):
         "bio": author_data["bio"],
     }
     print(f"default is fine")
+
+    host = (author_data.get("host") or "").lower()
+    if "crimson" in host:
+        author, _ = Author.objects.update_or_create(
+            url=canonical,
+            defaults=defaults,
+        )
+        return author
     try:
         author, _ = Author.objects.update_or_create(
             id=author_uuid,

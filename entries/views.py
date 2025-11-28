@@ -241,24 +241,6 @@ def stream(request):
     return render(request, "entries/stream.html", {"entries": visible})
 
 
-@login_required
-def create_entry(request, author_id):
-    author = get_object_or_404(Author, id=author_id, user=request.user)
-
-    if request.method == 'POST':
-        form = EntryForm(request.POST, request.FILES)
-        if form.is_valid():
-            entry = form.save(commit=False)
-            entry.author = author
-            markdown = request.POST.get("markdown")
-            entry.content_type = "text/markdown" if markdown else "text/plain"
-            return HttpResponseRedirect(reverse('authors:author_profile', kwargs={'author_id': author.id}))
-    else:
-        form = EntryForm()
-
-    return render(request, 'entries/create.html', {'form': form, 'author': author})
-
-
 def _remote_inbox_for(author):
     api_root = get_author_api_root(author)
     if not api_root:
