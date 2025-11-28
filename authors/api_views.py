@@ -249,7 +249,7 @@ def _extract_image_url(data):
 
 def store_entry_payload(data):
     entry_id = data["id"]
-    author_data = data["author"]
+    author_data = data["author"] or data["author_data"]
     normalized_author = normalize_inbound_author(author_data)
     remote_author = _get_or_create_remote_author(normalized_author)
     visibility = data.get("visibility", "PUBLIC")
