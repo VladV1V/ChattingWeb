@@ -484,7 +484,7 @@ def _handle_inbox_like(target_author, data):
     remote_author = _get_or_create_remote_author(normalized_author)
     print(f"DEBUG INBOX_LIKE: Remote author: {remote_author.id}")
 
-    object_fqid = data.get("object")
+    object_fqid = data.get("object") or data.get("object_fqid")
     print(f"DEBUG INBOX_LIKE: Object FQID: {object_fqid}")
 
     # Check if it's an entry or comment
