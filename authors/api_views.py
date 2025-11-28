@@ -44,7 +44,7 @@ def _absolute_url(request, url_value):
 
 def authenticate_remote_node(request):
     auth_header = request.META.get('HTTP_AUTHORIZATION','')
-    print(auth_header)
+    print(f"DEBUG AUTH: {auth_header}")
     if not auth_header.startswith('Basic '):
         return False
     try:
@@ -193,7 +193,7 @@ def inbox_view(request, author_id):
         "like": _handle_inbox_like,
         "delete": _handle_inbox_delete,
         "follow": _handle_inbox_follow,
-        "followRequest": _handle_inbox_follow,
+        "followrequest": _handle_inbox_follow,
         "unlike": _handle_inbox_unlike,
         "unfollow": _handle_inbox_unfollow,
     }
