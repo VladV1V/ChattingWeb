@@ -324,14 +324,14 @@ def _inbox_for_object(object_fqid):
                 if len(entry_parts) == 2:
                     base = entry_parts[0]
                     author_fragment = entry_parts[1].split("/")[0]
-                    return f"{base}/authors/{author_fragment}/inbox"
+                    return f"{base}/authors/{author_fragment}/inbox/"
                 
     parts = object_fqid.split("/authors/", 1)
     if len(parts) != 2:
         return None
     author_fragment = parts[1].split("/")[0]
     base = parts[0]
-    return f"{base}/authors/{author_fragment}/inbox"
+    return f"{base}/authors/{author_fragment}/inbox/"
 
 
 def _remote_comment_author_inbox(comment_fqid):
