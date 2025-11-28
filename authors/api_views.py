@@ -642,8 +642,11 @@ def _get_or_create_remote_author(author_data):
     }
     print(f"default is fine")
 
-    host = (author_data.get("host") or "").lower()
-    if "crimson" in host:
+    actor_id = (author_data.get("id") or "").lower()
+
+
+    
+    if "crimson" in actor_id:
         author, _ = Author.objects.update_or_create(
             url=canonical,
             defaults=defaults,
