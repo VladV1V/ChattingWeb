@@ -44,6 +44,7 @@ def _absolute_url(request, url_value):
 
 def authenticate_remote_node(request):
     auth_header = request.META.get('HTTP_AUTHORIZATION','')
+    print(auth_header)
     if not auth_header.startswith('Basic '):
         return False
     try:
