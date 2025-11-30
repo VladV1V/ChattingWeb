@@ -277,7 +277,7 @@
 
     });
 
-    document.querySelector('.js-like-entry-form').addEventListener('submit', function(e) {
+    document.querySelector('.comment-form')?.addEventListener('submit', function(e) {
         e.preventDefault();
         fetch(this.action, {
             method: 'POST',
