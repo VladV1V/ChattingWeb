@@ -91,6 +91,16 @@ def authors_list_view(request):
     page_number = request.GET.get('page', 1)
     page_obj = paginator.get_page(page_number)
 
+    # Sync remote authors on this page
+    for author in page_obj:
+        if author.user is None:  # Remote author
+            try:
+                sync_author_with_remote(author)
+                sync_author_entries(author)
+            except Exception as e:
+                print(f"Sync failed for remote author {author.id}: {str(e)}")
+                continue
+
     return render(request, 'authors/authors_list.html', {
         'page_obj': page_obj
     })
