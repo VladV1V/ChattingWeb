@@ -44,6 +44,7 @@ def _absolute_url(request, url_value):
 
 def authenticate_remote_node(request):
     auth_header = request.META.get('HTTP_AUTHORIZATION','')
+    print(f"DEBUG AUTH: {auth_header}")
     if not auth_header.startswith('Basic '):
         return False
     try:
@@ -192,7 +193,7 @@ def inbox_view(request, author_id):
         "like": _handle_inbox_like,
         "delete": _handle_inbox_delete,
         "follow": _handle_inbox_follow,
-        "followRequest": _handle_inbox_follow,
+        "followrequest": _handle_inbox_follow,
         "unlike": _handle_inbox_unlike,
         "unfollow": _handle_inbox_unfollow,
     }
@@ -238,6 +239,8 @@ def _handle_inbox_unfollow(target_author, data):
     ).delete()
 
 def _extract_image_url(data):
+    if data.get("image_url"):
+        return data["image_url"]
     image_value = data.get("image")
     if isinstance(image_value, dict):
         return image_value.get("url")
@@ -248,7 +251,7 @@ def _extract_image_url(data):
 
 def store_entry_payload(data):
     entry_id = data["id"]
-    author_data = data["author"]
+    author_data = data["author"] or data["author_data"]
     normalized_author = normalize_inbound_author(author_data)
     remote_author = _get_or_create_remote_author(normalized_author)
     visibility = data.get("visibility", "PUBLIC")
@@ -531,7 +534,7 @@ def _handle_inbox_like(target_author, data):
     remote_author = _get_or_create_remote_author(normalized_author)
     print(f"DEBUG INBOX_LIKE: Remote author: {remote_author.id}")
 
-    object_fqid = data.get("object")
+    object_fqid = data.get("object") or data.get("object_fqid")
     print(f"DEBUG INBOX_LIKE: Object FQID: {object_fqid}")
 
     # Check if it's an entry or comment
