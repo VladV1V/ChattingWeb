@@ -37,15 +37,16 @@ article h1 {
   margin-bottom: 20px;
 
 
-  display: flex;          /* put "by" + author + badge on one row */
-  align-items: baseline;   /* <-- FIX: aligns text + inline-flex perfectly */
-  gap: 4px;               /* small space between "by" and the name */
+  white-space: nowrap;   /* forces all items to stay on one line */
 }
 
 .meta strong a,
 .meta strong {
   color: #3498db;
   font-weight: 600;
+
+  display: inline-flex; 
+  align-items: baseline; /* aligns text + badge perfectly with "by" */
 }
 
 article p {
