@@ -110,6 +110,6 @@ def normalize_inbound_post(data):
         "published": data.get("published") or data.get("updated"),
         "origin": data.get("origin") or entry_id,
         "source": data.get("source") or entry_id,
-        "image": data.get("image") or None,
+        "image": data.get("image") or data.get("image_url") or None,
         "author": author,
     }

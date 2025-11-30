@@ -239,6 +239,8 @@ def _handle_inbox_unfollow(target_author, data):
     ).delete()
 
 def _extract_image_url(data):
+    if data.get("image_url"):
+        return data["image_url"]
     image_value = data.get("image")
     if isinstance(image_value, dict):
         return image_value.get("url")
