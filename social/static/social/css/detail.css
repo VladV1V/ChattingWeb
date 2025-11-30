@@ -38,7 +38,7 @@ article h1 {
 
 
   display: flex;          /* put "by" + author + badge on one row */
-  align-items: center;    /* vertically center them */
+  align-items: baseline;   /* <-- FIX: aligns text + inline-flex perfectly */
   gap: 4px;               /* small space between "by" and the name */
 }
 
