@@ -1,7 +1,7 @@
 /* Color palette was taken from https://colorhunt.co/ */
 /* Partially took inspiration of android compose cards and https://pixelos.net/*/
 * {
-  box-sizing: border-box;
+  box-sizing: border-box;   
   margin: 0;
   padding: 0;
 }
@@ -31,16 +31,25 @@ article h1 {
   overflow-wrap: break-word; 
 }
 
+
+/*Revised with OpenAI ChatGPT5, https://chatgpt.com/, "fix alignment", Accessed 30-11-2025*/
 .meta {
   font-size: 0.95rem;
   color: #7f8c8d;
   margin-bottom: 20px;
+
+
+  white-space: nowrap;   /* Prevents line breaks */
 }
 
+/*Revised with OpenAI ChatGPT5, https://chatgpt.com/, "fix alignment", Accessed 30-11-2025*/
 .meta strong a,
 .meta strong {
   color: #3498db;
   font-weight: 600;
+
+  display: inline-flex;  /* Ensures proper alignment */
+  align-items: baseline;  /* Aligns text and badge */
 }
 
 article p {
@@ -203,8 +212,7 @@ hr {
   vertical-align: middle;   
 }
 
-
-/*The following code is revised from OpenAI, ChatGPT5, https://chatgpt.com/,"how to add a label", Accessed 23-11-2025*/
+/*Revised with OpenAI ChatGPT5, https://chatgpt.com/,"how to add a label", Accessed 23-11-2025*/
 /*Container for author name and remote badge*/
 .author_name_remote_label{
     display: inline-flex;     
@@ -215,7 +223,7 @@ hr {
 /*Remote Badge styling for remote authors*/
 .remote_badge_entry {
 
-  display: inline-block;
+  display: inline-block; 
   
   background-color: rgb(206, 206, 206); 
   color: white; 

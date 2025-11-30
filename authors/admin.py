@@ -1,5 +1,5 @@
 """
-We used cursor to generate code to fix admin approval.
+cursor used to generate code to fix admin approval.
 """
 
 from django.contrib import admin

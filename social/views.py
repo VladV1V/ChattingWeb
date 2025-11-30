@@ -224,7 +224,10 @@ def create_entry_like(request, author_serial, entry_serial):
 
     if not svc.can_like_entry(request.user, entry):
         if request.headers.get("x-requested-with") == "XMLHttpRequest":
-            return HttpResponseForbidden("Not allowed to like this entry.")
+            return JsonResponse({
+                "error": True,
+                "message": "Not allowed to like this entry. It may have been deleted."
+            }, status=403)
         messages.error(request, "You can’t like this entry.")
         return _safe_back_to_entry(request, author_serial, entry_serial)
 
