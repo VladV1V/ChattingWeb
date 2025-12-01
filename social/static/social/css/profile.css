@@ -238,9 +238,9 @@ body.dark-mode .header-left h1 {
 /* Info section below username (bio, GitHub, Remote Author) */
 body.dark-mode .header-left div {
   color: #ffffff;
-  padding: 16px;
-  border-radius: 8px;
-  margin-top: 8px;
+  padding: 0px;
+  border-radius: 0px;
+  margin-top: 0px;
 }
 
 /* Links inside info section */
