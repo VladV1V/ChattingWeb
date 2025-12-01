@@ -121,6 +121,9 @@ body.dark-mode {
   background-color: #121212;
   color: #ffffff;
 }
+body.dark-mode h1 {
+  color: #ffffff;
+}
 
 body.dark-mode .container {
   background-color: #1e1e1e;
@@ -128,9 +131,14 @@ body.dark-mode .container {
   box-shadow: 0 2px 12px rgba(0,0,0,0.6);
 }
 
+body.dark-mode title{
+  color: #ffffff;;
+}
+
 body.dark-mode article h2 a {
   color: #8ab4f8;
 }
+
 
 body.dark-mode article h2 a:hover {
   text-decoration: underline;
