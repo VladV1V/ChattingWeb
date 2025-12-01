@@ -158,7 +158,17 @@ LOCAL_API_ROOT = os.environ.get("LOCAL_API_ROOT", "")
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
 
-CORS_ALLOW_ALL_ORIGINS = True
+# CORS_ALLOW_ALL_ORIGINS = True
+
+if DEBUG:
+    CORS_ALLOWED_ORIGINS += [
+        "http://localhost:8000",
+        "http://127.0.0.1:8000",
+    ]
+
+CORS_ALLOWED_ORIGINS = [
+    "https://project-azure-6a8ec8340dcc.herokuapp.com",
+]
 
 # DRF & drf-spectacular (OpenAPI/Swagger)
 REST_FRAMEWORK = {
