@@ -57,24 +57,23 @@
     font-weight: 500;
 }
 
-/* Hover color changed to red (same as env-tag) */
 .navbar-nav li a:hover {
     color: #e74c3c;
 }
 
+/* Logout button */
 .logout-btn {
-    all: unset;             /* remove all button styles */
-    color: inherit;         /* inherit color from nav link */
-    cursor: pointer;        /* pointer on hover */
-    text-decoration: none;  /* no underline by default */
-    font-weight: 500;       /* match nav links */
-    font: inherit;          /* inherit font-family and size */
+    all: unset;
+    color: inherit;
+    cursor: pointer;
+    text-decoration: none;
+    font-weight: 500;
+    font: inherit;
     border: none;
 }
 
-/* Hover effect same as nav links */
 .logout-btn:hover {
-    color: #e74c3c;         /* same as nav link hover */
+    color: #e74c3c;
     text-decoration: underline;
     border: none;
 }
@@ -87,10 +86,14 @@
     cursor: pointer;
     font-size: 1rem;
     font-weight: 500;
+    padding: 8px 16px;
+    border-radius: 6px;
+    transition: background-color 0.2s;
 }
 
 .navbar-nav li .btn:hover {
     color: #e74c3c;
+    background-color: rgba(255,255,255,0.1);
 }
 
 /* Hamburger */
@@ -117,7 +120,7 @@
     .navbar-nav {
         position: fixed;
         top: 60px;
-        left: -250px; /* hidden by default */
+        left: -250px;
         width: 250px;
         height: 100%;
         background: #0f1720;
@@ -147,66 +150,14 @@
     }
 }
 
-/* Refined Dark Mode (darker gray / white text for readability) */
+/* ============================== */
+/* 🌙 Dark Mode Overrides         */
+/* ============================== */
 body.dark-mode {
     background-color: #121212;
-    color: #e8e8e8; /* stronger gray for readability */
+    color: #e8e8e8;
 }
 
-/* Links */
-body.dark-mode a {
-    color: #f0f0f0; /* near-white for contrast */
-}
-body.dark-mode a:hover {
-    color: #ffffff;
-}
-
-/* Headings */
-body.dark-mode h1,
-body.dark-mode h2,
-body.dark-mode h3,
-body.dark-mode h4,
-body.dark-mode h5,
-body.dark-mode h6 {
-    color: #ffffff; /* pure white headings */
-}
-
-/* Paragraphs, spans, lists */
-body.dark-mode p,
-body.dark-mode span,
-body.dark-mode li {
-    color: #e8e8e8; /* slightly stronger gray */
-}
-
-/* Forms, inputs, textareas, selects, buttons */
-body.dark-mode input,
-body.dark-mode textarea,
-body.dark-mode select,
-body.dark-mode button {
-    background-color: #1e1e1e;
-    color: #f0f0f0; /* near-white text */
-    border: 1px solid #333;
-}
-
-/* Tables */
-body.dark-mode table {
-    background-color: #1e1e1e;
-    color: #f0f0f0;
-}
-body.dark-mode table th,
-body.dark-mode table td {
-    border-color: #333;
-}
-
-/* Cards or content boxes */
-body.dark-mode .card,
-body.dark-mode .box {
-    background-color: #1e1e1e;
-    color: #f0f0f0; /* near-white text */
-    border: 1px solid #333;
-}
-
-/* Navbar in dark mode */
 body.dark-mode .navbar {
     background: #1a1a1a;
     color: #f0f0f0;
@@ -230,18 +181,31 @@ body.dark-mode .navbar-nav li a:hover {
     color: #ffffff;
 }
 
+/* Logout button dark mode */
 body.dark-mode .logout-btn {
     color: #f0f0f0;
-    border: none;
-
 }
 
 body.dark-mode .logout-btn:hover {
     color: #ffffff;
     text-decoration: underline;
-    border: none;
 }
 
+/* Dark mode for dark/light toggle button */
 body.dark-mode .navbar-nav li .btn {
-    color: #f0f0f0;
+    background-color: #333333; /* dark gray */
+    color: #ffffff;
+    border: none;
+    padding: 8px 16px;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: background-color 0.2s;
+    font-size: 1rem;
+    font-weight: 500;
+    text-align: center;
+}
+
+body.dark-mode .navbar-nav li .btn:hover {
+    background-color: #555555; /* lighter gray hover */
+    color: #ffffff;
 }

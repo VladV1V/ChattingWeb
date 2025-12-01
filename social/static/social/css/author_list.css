@@ -255,7 +255,8 @@ body.dark-mode select,
 body.dark-mode button {
   background-color: #1e1e1e;
   color: #ffffff;
-  border: 1px solid #333;
+  border: none;
+
 }
 
 /* Code blocks */
