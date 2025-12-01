@@ -66,6 +66,7 @@ body {
   text-decoration: none;
   font-weight: 600;
 }
+
 .action-buttons {
   display: flex;
   flex-direction: column;
@@ -145,7 +146,6 @@ h2 {
   font-weight: 600;
 }
 
-
 .post h3 a {
   color: #2c3e50;
   text-decoration: none;
@@ -199,7 +199,6 @@ p.no-visible-posts {
   opacity: 0.7;
 }
 
-
 /*Remote Badge styling for remote authors*/
 .remote_badge {
   background-color: rgb(198, 0, 0); 
@@ -214,4 +213,122 @@ p.no-visible-posts {
   width: 50px; 
   text-align: center; 
   vertical-align: middle;  
+}
+
+/* ============================== */
+/* 🌙 Dark Mode Overrides         */
+/* ============================== */
+body.dark-mode {
+  background-color: #121212; /* page background */
+  color: #ffffff; /* default text */
+}
+
+/* Container card */
+body.dark-mode .container {
+  background-color: #1e1e1e; /* dark gray card */
+  color: #ffffff;
+  box-shadow: 0 2px 12px rgba(0,0,0,0.6);
+}
+
+/* Header / profile info */
+body.dark-mode .header-left h1 {
+  color: #ffffff;
+}
+
+/* Info section below username (bio, GitHub, Remote Author) */
+body.dark-mode .header-left div {
+  color: #ffffff;
+  padding: 16px;
+  border-radius: 8px;
+  margin-top: 8px;
+}
+
+/* Links inside info section */
+body.dark-mode .header-left div a {
+  color: #ffffff;
+  text-decoration: underline;
+}
+
+/* Remote badge */
+body.dark-mode .remote_badge {
+  background-color: #c0392b;
+  color: white;
+}
+
+/* Remote Author line */
+body.dark-mode .remote-author {
+  color: #ffffff;
+}
+
+/* Action buttons (Edit Profile, Follow Requests) */
+body.dark-mode .btn,
+body.dark-mode .profile-follow-btn,
+body.dark-mode .container form button {
+  background-color: #333333; /* dark gray buttons */
+  color: #ffffff;
+}
+
+body.dark-mode .btn:hover,
+body.dark-mode .profile-follow-btn:hover,
+body.dark-mode .container form button:hover {
+  background-color: #555555; /* lighter gray hover */
+}
+
+body.dark-mode .profile-follow-btn[disabled] {
+  background-color: #555555;
+  opacity: 0.7;
+}
+
+/* Separator line below "Create New Entry" */
+body.dark-mode .profile-header + a,
+body.dark-mode .profile-header + .post,
+body.dark-mode hr {
+  border-top: 1px solid #333; /* dark gray thin line */
+  background-color: #333;
+  height: 1px;
+  margin: 20px 0;
+}
+
+/* Posts */
+body.dark-mode .post {
+  background-color: #1a1a1a; /* slightly darker than container */
+  border: 1px solid #333;
+  color: #ffffff;
+  border-radius: 8px;
+  padding: 20px;
+  margin-bottom: 20px;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+}
+
+body.dark-mode .post h3 {
+  color: #ffffff;
+}
+
+body.dark-mode .post h3 a {
+  color: #ffffff;
+}
+
+body.dark-mode .post p {
+  color: #cccccc;
+}
+
+body.dark-mode .post small {
+  color: #999999;
+}
+
+/* No visible posts */
+body.dark-mode p.no-visible-posts {
+  color: #999999;
+}
+
+/* Profile header section (Create New Entry button) */
+body.dark-mode .profile-header {
+  border-bottom: 1px solid #333; /* thin dark line */
+  padding-bottom: 10px;
+  margin-bottom: 20px;
+}
+
+/* Hover effect for posts */
+body.dark-mode .post:hover {
+  box-shadow: 0 2px 6px rgba(0,0,0,0.4);
 }

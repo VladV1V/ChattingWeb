@@ -1,29 +1,40 @@
+{% extends "social/navbar.html" %}
 {% load static %}
-<html>
-<head>
-    <title>Edit Profile</title>
-    <link rel="stylesheet" href="{% static 'social/css/edit_profile.css' %}">
-</head>
-<body>
-  <div class="container">
+
+{% block content %}
+<link rel="stylesheet" href="{% static 'social/css/edit_profile.css' %}">
+
+<div class="container edit-profile-container">
+
     <h1>Edit Your Profile</h1>
-    <form method="post">
-      {% csrf_token %}
-      <label>Display Name:</label>
-      {{ form.display_name }}
 
-      <label>Bio:</label>
-      {{ form.bio }}
+    {% if messages %}
+      <div class="form-messages">
+        {% for message in messages %}
+          <p class="form-message">{{ message }}</p>
+        {% endfor %}
+      </div>
+    {% endif %}
 
-      <label>Profile Image URL:</label>
-      {{ form.profile_image }}
+    <form method="post" class="edit-profile-form">
+        {% csrf_token %}
 
-      <label>GitHub URL:</label>
-      {{ form.github }}
+        <label for="id_display_name">Display Name:</label>
+        {{ form.display_name }}
 
-      <button type="submit">Save Changes</button>
+        <label for="id_bio">Bio:</label>
+        {{ form.bio }}
+
+        <label for="id_profile_image">Profile Image URL:</label>
+        {{ form.profile_image }}
+
+        <label for="id_github">GitHub URL:</label>
+        {{ form.github }}
+
+        <button type="submit">Save Changes</button>
     </form>
+
     <p><a href="{% url 'authors:author_profile' author.id %}">← Back to Profile</a></p>
-  </div>
-</body>
-</html>
+
+</div>
+{% endblock %}

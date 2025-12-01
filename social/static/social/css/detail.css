@@ -31,31 +31,25 @@ article h1 {
   overflow-wrap: break-word; 
 }
 
-
-/*Revised with OpenAI ChatGPT5, https://chatgpt.com/, "fix alignment", Accessed 30-11-2025*/
 .meta {
   font-size: 0.95rem;
   color: #7f8c8d;
   margin-bottom: 20px;
-
-
   white-space: nowrap;   /* Prevents line breaks */
 }
 
-/*Revised with OpenAI ChatGPT5, https://chatgpt.com/, "fix alignment", Accessed 30-11-2025*/
 .meta strong a,
 .meta strong {
   color: #3498db;
   font-weight: 600;
-
-  display: inline-flex;  /* Ensures proper alignment */
-  align-items: baseline;  /* Aligns text and badge */
+  display: inline-flex;  
+  align-items: baseline;  
 }
 
 article p {
   font-size: 1rem;
   color: #34495e;
-  white-space: pre-line; /* respects linebreaksbr */
+  white-space: pre-line; 
   margin-bottom: 20px;
   word-break: break-word;
   overflow-wrap: break-word; 
@@ -194,8 +188,6 @@ hr {
   margin: 0;
 }
 
-
-
 /*Remote Badge styling for remote authors*/
 .remote_badge_d {
   background-color: rgb(206, 206, 206); 
@@ -203,7 +195,6 @@ hr {
   font-size: 12px; 
   font-family: arial;
   text-transform: uppercase;
-
   padding: 5px 8px; 
   border-radius: 5px; 
   margin-left: 5px; 
@@ -212,7 +203,6 @@ hr {
   vertical-align: middle;   
 }
 
-/*Revised with OpenAI ChatGPT5, https://chatgpt.com/,"how to add a label", Accessed 23-11-2025*/
 /*Container for author name and remote badge*/
 .author_name_remote_label{
     display: inline-flex;     
@@ -222,20 +212,116 @@ hr {
 
 /*Remote Badge styling for remote authors*/
 .remote_badge_entry {
-
   display: inline-block; 
-  
   background-color: rgb(206, 206, 206); 
   color: white; 
   font-size: 12px; 
   font-family: arial;
   text-transform: uppercase;
-
   padding: 5px 8px; 
   border-radius: 5px;  
   text-align: center; 
   vertical-align: middle;  
-
   margin-left: 5px; 
-  
+}
+
+/* ===== DARK MODE REVISED (Gray/Black Buttons) ===== */
+body.dark-mode {
+  background-color: #121212;
+  color: #e0e0e0;
+}
+
+/* Article, Likes, Comments */
+body.dark-mode article,
+body.dark-mode .likes,
+body.dark-mode .comments {
+  background-color: #1e1e1e;
+  color: #e0e0e0;
+  border: 1px solid #333;
+  box-shadow: 0 2px 12px rgba(0,0,0,0.6);
+  border-radius: 10px;
+}
+
+/* Headings & Strong text */
+body.dark-mode article h1,
+body.dark-mode .likes strong,
+body.dark-mode .comments strong {
+  color: #ffffff;
+}
+
+body.dark-mode .meta,
+body.dark-mode .meta strong,
+body.dark-mode .meta strong a {
+  color: #bbbbbb;
+}
+
+body.dark-mode a,
+body.dark-mode .meta strong a {
+  color: #4da6ff;
+}
+body.dark-mode a:hover,
+body.dark-mode .meta strong a:hover {
+  text-decoration: underline;
+}
+
+/* Paragraphs, muted text, comments */
+body.dark-mode article p,
+body.dark-mode small.meta,
+body.dark-mode .muted,
+body.dark-mode .likes-list li,
+body.dark-mode .comments-list li,
+body.dark-mode .comment-form label {
+  color: #e0e0e0;
+}
+
+/* Textarea */
+body.dark-mode .comment-form textarea {
+  background-color: #2a2a2a;
+  color: #ffffff;
+  border: 1px solid #555;
+}
+
+body.dark-mode .comment-form textarea:focus {
+  border-color: #888;
+  box-shadow: 0 0 0 2px rgba(255,255,255,0.2);
+}
+
+/* Buttons - gray/black */
+body.dark-mode .btn {
+  background-color: #333333;
+  color: #ffffff;
+}
+
+body.dark-mode .btn:hover:not(:disabled) {
+  background-color: #555555;
+}
+
+body.dark-mode .btn:disabled {
+  background-color: #555555;
+  cursor: not-allowed;
+}
+
+/* Horizontal rule */
+body.dark-mode hr {
+  background-color: #333;
+}
+
+/* Remote badges */
+body.dark-mode .remote_badge_d,
+body.dark-mode .remote_badge_entry {
+  background-color: #555555;
+  color: #ffffff;
+}
+
+/* Hover states for list items */
+body.dark-mode .likes-list li:hover,
+body.dark-mode .comments-list li:hover {
+  background-color: #2a2a2a;
+}
+
+/* Images */
+body.dark-mode article img {
+  border: 1px solid #333;
+  border-radius: 6px;
+  box-shadow: 0 1px 4px rgba(0,0,0,0.4);
 }

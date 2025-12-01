@@ -70,7 +70,7 @@
     font-size: 1rem;
     background-color: #fff;
     color: #333;
-    transition: border-color 0.2s, box-shadow 0.2s;
+    transition: border-color 0.2s, box-shadow 0.2s, background-color 0.2s, color 0.2s;
     resize: vertical;
 }
   
@@ -105,4 +105,51 @@
 /* Hover state for publish button */
 .create-page .publish-entry-btn:hover {
     background-color: #2980b9;
+}
+
+/* ===== DARK MODE ===== */
+body.dark-mode .create-page {
+    background-color: #121212;
+    color: #ffffff;
+}
+
+body.dark-mode .create-page .create-container {
+    background-color: #1e1e1e;
+    color: #ffffff;
+    border: 1px solid #333;
+    box-shadow: 0 2px 12px rgba(0,0,0,0.6);
+}
+
+body.dark-mode .create-page .create-title {
+    color: #ffffff;
+}
+
+body.dark-mode .create-page .create-form label {
+    color: #ffffff;
+}
+
+body.dark-mode .create-page .create-form input[type="text"],
+body.dark-mode .create-page .create-form input[type="email"],
+body.dark-mode .create-page .create-form input[type="url"],
+body.dark-mode .create-page .create-form textarea,
+body.dark-mode .create-page .create-form select {
+    background-color: #1e1e1e;
+    color: #ffffff;
+    border: 1px solid #555;
+}
+
+body.dark-mode .create-page .create-form input:focus,
+body.dark-mode .create-page .create-form textarea:focus,
+body.dark-mode .create-page .create-form select:focus {
+    border-color: #888;
+    box-shadow: 0 0 0 2px rgba(255,255,255,0.2);
+}
+
+body.dark-mode .create-page .publish-entry-btn {
+    background-color: #333333;
+    color: #ffffff;
+}
+
+body.dark-mode .create-page .publish-entry-btn:hover {
+    background-color: #555555;
 }

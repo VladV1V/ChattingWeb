@@ -111,3 +111,59 @@ body {
   color: #34495e;
   font-size: 0.95rem;
 }
+
+/* ============================== */
+/* 🌙 Dark Mode Overrides         */
+/* ============================== */
+body.dark-mode {
+  background-color: #121212;
+  color: #ffffff; /* default text white */
+}
+
+body.dark-mode .remote-container {
+  background-color: #1e1e1e;
+  color: #ffffff; /* all container text white */
+  box-shadow: 0 2px 12px rgba(0,0,0,0.6);
+}
+
+body.dark-mode .remote-container h1,
+body.dark-mode .instructions-box h3 {
+  color: #ffffff; /* headings white */
+}
+
+body.dark-mode .remote-form label,
+body.dark-mode .instructions-box li,
+body.dark-mode .remote-message {
+  color: #ffffff; /* labels, list items, messages white */
+}
+
+body.dark-mode .remote-form input[type="url"] {
+  background-color: #2c2c2c;
+  color: #ffffff;
+  border: 1px solid #444;
+}
+
+body.dark-mode .remote-form input[type="url"]:focus {
+  border-color: #3498db;
+  box-shadow: 0 0 0 2px rgba(52, 152, 219, 0.3);
+}
+
+/* Dark mode button: dark gray */
+body.dark-mode .remote-form button {
+  background-color: #333333; /* dark gray */
+  color: #ffffff;
+}
+
+body.dark-mode .remote-form button:hover {
+  background-color: #555555; /* lighter gray on hover */
+}
+
+body.dark-mode .remote-message {
+  background-color: #2c2c2c;
+  color: #ffffff;
+}
+
+body.dark-mode .instructions-box {
+  background-color: #2a2a2a;
+  color: #ffffff;
+}

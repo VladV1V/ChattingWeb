@@ -61,7 +61,7 @@ select {
   font-size: 1rem;
   background-color: #fff;
   color: #333;
-  transition: border-color 0.2s, box-shadow 0.2s;
+  transition: border-color 0.2s, box-shadow 0.2s, background-color 0.2s, color 0.2s;
   resize: vertical;
 }
 
@@ -124,4 +124,70 @@ p.back-link a {
 p.back-link a:hover {
   color: #3498db;
   text-decoration: underline;
+}
+
+/* ============================== */
+/*  🌙 Dark Mode Overrides        */
+/* ============================== */
+
+body.dark-mode {
+  background-color: #121212;
+  color: #ffffff;
+}
+
+body.dark-mode .container {
+  background-color: #1e1e1e;
+  color: #ffffff;
+  box-shadow: 0 2px 12px rgba(0,0,0,0.6);
+}
+
+body.dark-mode h1 {
+  color: #ffffff;
+}
+
+body.dark-mode label {
+  color: #e0e0e0;
+}
+
+body.dark-mode input[type="text"],
+body.dark-mode input[type="email"],
+body.dark-mode input[type="url"],
+body.dark-mode textarea,
+body.dark-mode select {
+  background-color: #2a2a2a;
+  color: #ffffff;
+  border: 1px solid #555;
+}
+
+body.dark-mode input:focus,
+body.dark-mode textarea:focus,
+body.dark-mode select:focus {
+  border-color: #888;
+  box-shadow: 0 0 0 2px rgba(255,255,255,0.2);
+}
+
+body.dark-mode .btn {
+  background-color: #333333;
+  color: #ffffff;
+}
+
+body.dark-mode .btn:hover {
+  background-color: #555555;
+}
+
+body.dark-mode .btn-secondary {
+  background-color: #444444;
+  color: #ffffff;
+}
+
+body.dark-mode .btn-secondary:hover {
+  background-color: #555555;
+}
+
+body.dark-mode p.back-link a {
+  color: #bbbbbb;
+}
+
+body.dark-mode p.back-link a:hover {
+  color: #ffffff;
 }

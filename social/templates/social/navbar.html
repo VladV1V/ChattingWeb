@@ -7,55 +7,63 @@
 
     {% load static %}
     <link rel="stylesheet" href="{% static 'social/css/navbar.css' %}">
+    <script src="{% static 'social/js/theme-toggle.js' %}" defer></script>
 </head>
 <body>
+
     <nav class="navbar">
-      <button class="hamburger" id="hamburger">&#9776;</button>
+        <!-- Hamburger for mobile -->
+        <button class="hamburger" id="hamburger">&#9776;</button>
+
+        <!-- Brand -->
         <a href="/" class="navbar-brand">
             SocialDistribution <span class="env-tag">dev</span>
         </a>
 
-        <!-- Hamburger button for mobile -->
-        
-
+        <!-- Navigation items -->
         <ul class="navbar-nav" id="nav-menu">
             <li><a href="/">Home</a></li>
-            <!-- <li><a href="/stream/">Stream</a></li> -->
             <li><a href="/authors/">Authors</a></li>
             <li><a href="{% url 'authors:find_remote_author_page' %}">Find Remote Author</a></li>
 
             {% if current_author %}
-              <li><a href="{% url 'authors:author_profile' current_author.id %}">My Profile</a></li>
-              <li>
-                <form method="post" action="{% url 'logout' %}">
-                  {% csrf_token %}
-                  <button type="submit" class="logout-btn">Log Out</button>
-                </form>
-              </li>
+                <li><a href="{% url 'authors:author_profile' current_author.id %}">My Profile</a></li>
+                <li>
+                    <form method="post" action="{% url 'logout' %}">
+                        {% csrf_token %}
+                        <button type="submit" class="logout-btn">Log Out</button>
+                    </form>
+                </li>
             {% elif user.is_authenticated %}
-              <li><a href="{% url 'authors:pending_approval' %}">Pending Approval</a></li>
-              <li>
-                <form method="post" action="{% url 'logout' %}">
-                  {% csrf_token %}
-                  <button type="submit" class="logout-btn">Log Out</button>
-                </form>
-              </li>
+                <li><a href="{% url 'authors:pending_approval' %}">Pending Approval</a></li>
+                <li>
+                    <form method="post" action="{% url 'logout' %}">
+                        {% csrf_token %}
+                        <button type="submit" class="logout-btn">Log Out</button>
+                    </form>
+                </li>
             {% else %}
-              <li><a href="/accounts/login/">Log In</a></li>
+                <li><a href="/accounts/login/">Log In</a></li>
             {% endif %}
 
             {% if user.is_staff %}
                 <li><a href="/admin/">Admin</a></li>
             {% endif %}
+
+            <!-- Dark/Light Mode Toggle -->
+            <li>
+                <button id="mode-toggle" class="btn">🌗 Mode</button>
+            </li>
         </ul>
     </nav>
 
+    <!-- Main content -->
     <div class="content-wrapper">
         {% block content %}
         {% endblock %}
     </div>
 
-    <!-- JS for sidebar toggle -->
+    <!-- JS: Hamburger Toggle -->
     <script>
         const hamburger = document.getElementById('hamburger');
         const navMenu = document.getElementById('nav-menu');
@@ -64,5 +72,6 @@
             navMenu.classList.toggle('show');
         });
     </script>
+
 </body>
 </html>

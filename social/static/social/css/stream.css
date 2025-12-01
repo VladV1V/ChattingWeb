@@ -98,9 +98,7 @@ a:hover {
   text-decoration: underline;
 }
 
-
-
-/*Remote Badge styling for remote authors*/
+/* Remote Badge styling for remote authors */
 .remote_badge_s {
   background-color: rgb(206, 206, 206); 
   color: white; 
@@ -114,4 +112,63 @@ a:hover {
   width: 50px; 
   text-align: center; 
   vertical-align: middle;  
+}
+
+/* ============================== */
+/* 🌙 Dark Mode Overrides         */
+/* ============================== */
+body.dark-mode {
+  background-color: #121212;
+  color: #ffffff;
+}
+
+body.dark-mode .container {
+  background-color: #1e1e1e;
+  color: #ffffff;
+  box-shadow: 0 2px 12px rgba(0,0,0,0.6);
+}
+
+body.dark-mode article h2 a {
+  color: #8ab4f8;
+}
+
+body.dark-mode article h2 a:hover {
+  text-decoration: underline;
+}
+
+body.dark-mode article p {
+  color: #cccccc;
+}
+
+body.dark-mode article p strong a {
+  color: #4da6ff;
+}
+
+body.dark-mode article p em {
+  color: #ff6b6b;
+}
+
+body.dark-mode article div {
+  color: #e0e0e0;
+}
+
+body.dark-mode hr {
+  background: #333;
+}
+
+body.dark-mode p.no-entries {
+  color: #888;
+}
+
+body.dark-mode a {
+  color: #4da6ff;
+}
+
+body.dark-mode a:hover {
+  text-decoration: underline;
+}
+
+body.dark-mode .remote_badge_s {
+  background-color: #555555;
+  color: white;
 }

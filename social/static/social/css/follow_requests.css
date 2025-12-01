@@ -48,7 +48,6 @@ h1 {
   gap: 0.75rem;
 }
 
-
 .container .btn {
   padding: 8px 14px;
   border-radius: 6px;
@@ -70,4 +69,52 @@ h1 {
 
 .container .btn.deny:hover {
   background: #c0392b;
+}
+
+/* ============================== */
+/*  🌙 Dark Mode Overrides        */
+/* ============================== */
+
+body.dark-mode {
+  background-color: #121212;
+  color: #ffffff;
+}
+
+body.dark-mode .container {
+  background-color: #1e1e1e;
+  color: #ffffff;
+  box-shadow: 0 2px 12px rgba(0,0,0,0.6);
+}
+
+body.dark-mode h1 {
+  color: #ffffff;
+}
+
+body.dark-mode .container p {
+  color: #e0e0e0;
+}
+
+body.dark-mode .container li {
+  border-bottom: 1px solid #333;
+}
+
+body.dark-mode .container .muted {
+  color: #999999;
+}
+
+body.dark-mode .container .btn {
+  background-color: #333333;
+  color: #ffffff;
+}
+
+body.dark-mode .container .btn:hover {
+  background-color: #555555;
+}
+
+body.dark-mode .container .btn.deny {
+  background-color: #c0392b;
+}
+
+body.dark-mode .container .btn.deny:hover {
+  background-color: #e74c3c;
 }
